@@ -1,0 +1,17 @@
+﻿scoring_category,position,points,event_examples,notes
+individual,1,10,100m; 200m; long jump; shot put; other individual athletics,"Each approved, eligible placement earns points; same-house individual placements are cumulative"
+individual,2,6,100m; 200m; long jump; shot put; other individual athletics,"Each approved, eligible placement earns points; same-house individual placements are cumulative"
+individual,3,4,100m; 200m; long jump; shot put; other individual athletics,"Each approved, eligible placement earns points; same-house individual placements are cumulative"
+individual,4,0,100m; 200m; long jump; shot put; other individual athletics,"Each approved, eligible placement earns points; same-house individual placements are cumulative"
+relay,1,15,4x100m; 4x400m; mixed relay,Once per house per final placing
+relay,2,9,4x100m; 4x400m; mixed relay,Once per house per final placing
+relay,3,6,4x100m; 4x400m; mixed relay,Once per house per final placing
+relay,4,0,4x100m; 4x400m; mixed relay,Once per house per final placing
+team,1,20,football; cricket; volleyball; other team sports (excluding badminton),Once per house per final placing
+team,2,12,football; cricket; volleyball; other team sports (excluding badminton),Once per house per final placing
+team,3,8,football; cricket; volleyball; other team sports (excluding badminton),Once per house per final placing
+team,4,0,football; cricket; volleyball; other team sports (excluding badminton),Once per house per final placing
+badminton,1,10,badminton singles; doubles; team-format,"Same score for singles, doubles and team-format; do not multiply by players"
+badminton,2,6,badminton singles; doubles; team-format,"Same score for singles, doubles and team-format; do not multiply by players"
+badminton,3,4,badminton singles; doubles; team-format,"Same score for singles, doubles and team-format; do not multiply by players"
+badminton,4,0,badminton singles; doubles; team-format,"Same score for singles, doubles and team-format; do not multiply by players"

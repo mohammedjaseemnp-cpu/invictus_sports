@@ -1,0 +1,22 @@
+[
+  {
+    "id": "DEMO-RESULT-01",
+    "isDemo": true,
+    "eventId": "ath-boys-01",
+    "participantId": "DEMO-A-01",
+    "resultType": "time",
+    "performance": "00:12.40",
+    "placement": 1,
+    "medal": "gold",
+    "points": null,
+    "status": "draft",
+    "official": false,
+    "reviewHistory": [
+      {
+        "action": "entered",
+        "byRole": "judge",
+        "at": "2026-11-13T12:00:00+05:30"
+      }
+    ]
+  }
+]

@@ -1,0 +1,9 @@
+﻿sport,match_id,round,display_order,home_source,away_source,home_display,away_display,date,time,venue,status
+football,F01,semifinal,1,A,D,PATRIOT,CATALONIA,,,,scheduled
+football,F02,semifinal,2,B,C,EMIZANO,ROZARIO,,,,scheduled
+football,F03,third_place,3,LOSER:F01,LOSER:F02,LOSER:F01,LOSER:F02,,,,scheduled
+football,F04,final,4,WINNER:F01,WINNER:F02,WINNER:F01,WINNER:F02,,,,scheduled
+cricket,C01,semifinal,1,A,C,PATRIOT,ROZARIO,,,,scheduled
+cricket,C02,semifinal,2,B,D,EMIZANO,CATALONIA,,,,scheduled
+cricket,C03,third_place,3,LOSER:C01,LOSER:C02,LOSER:C01,LOSER:C02,,,,scheduled
+cricket,C04,final,4,WINNER:C01,WINNER:C02,WINNER:C01,WINNER:C02,,,,scheduled

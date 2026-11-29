@@ -1,0 +1,10 @@
+[
+  {
+    "id": "DEMO-NOTICE-01",
+    "isDemo": true,
+    "headline": "Demonstration notice — not an official announcement",
+    "body": "This is sample text used to test the announcements module.",
+    "status": "draft",
+    "publishedAt": null
+  }
+]

@@ -1,0 +1,20 @@
+{
+  "feedVersion": 1,
+  "releaseVersion": "1.0.0",
+  "publishedAt": "2026-11-13",
+  "releases": [
+    {
+      "version": "1.0.0",
+      "date": "2026-11-13",
+      "title": "Presentation Date Change",
+      "changes": [
+        "Presentation Date Change from 2 December 2026 to 1 December 2026;
+      ],
+      "affectedFiles": [
+        "01_Documentation/00_START_HERE.docx",
+        "01_Documentation/01_Competition_breif"
+      ],
+      "actionRequired": "Implement v1.0.0 and follow later official updates."
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+{
+  "event": "INVICTUS 2.0",
+  "status": "Confirmed fixtures",
+  "format": "single_elimination_with_third_place_playoff",
+  "houses": [
+    {
+      "id": "A",
+      "name": "PATRIOT",
+      "group": "Group A"
+    },
+    {
+      "id": "B",
+      "name": "EMIZANO",
+      "group": "Group B"
+    },
+    {
+      "id": "C",
+      "name": "ROZARIO",
+      "group": "Group C"
+    },
+    {
+      "id": "D",
+      "name": "CATALONIA",
+      "group": "Group D"
+    }
+  ],
+  "points_scheme": {
+    "category": "team_sport",
+    "points_by_placement": {
+      "champion": 20,
+      "runner_up": 12,
+      "third_place": 8,
+      "fourth_place": 0
+    },
+    "award_once_per_house_per_sport": true,
+    "only_approved_results_score": true
+  },
+  "sports": {
+    "football": {
+      "fixtures": [
+        {
+          "match_id": "F01",
+          "round": "semifinal",
+          "display_order": 1,
+          "home": "A",
+          "away": "D",
+          "scheduled_date": null,
+          "scheduled_time": null,
+          "venue": null,
+          "status": "scheduled",
+          "winner_house_id": null,
+          "home_score": null,
+          "away_score": null,
+          "approved": false
+        },
+        {
+          "match_id": "F02",
+          "round": "semifinal",
+          "display_order": 2,
+          "home": "B",
+          "away": "C",
+          "scheduled_date": null,
+          "scheduled_time": null,
+          "venue": null,
+          "status": "scheduled",
+          "winner_house_id": null,
+          "home_score": null,
+          "away_score": null,
+          "approved": false
+        },
+        {
+          "match_id": "F03",
+          "round": "third_place",
+          "display_order": 3,
+          "home": "LOSER:F01",
+          "away": "LOSER:F02",
+          "scheduled_date": null,
+          "scheduled_time": null,
+          "venue": null,
+          "status": "scheduled",
+          "winner_house_id": null,
+          "home_score": null,
+          "away_score": null,
+          "approved": false
+        },
+        {
+          "match_id": "F04",
+          "round": "final",
+          "display_order": 4,
+          "home": "WINNER:F01",
+          "away": "WINNER:F02",
+          "scheduled_date": null,
+          "scheduled_time": null,
+          "venue": null,
+          "status": "scheduled",
+          "winner_house_id": null,
+          "home_score": null,
+          "away_score": null,
+          "approved": false
+        }
+      ]
+    },
+    "cricket": {
+      "fixtures": [
+        {
+          "match_id": "C01",
+          "round": "semifinal",
+          "display_order": 1,
+          "home": "A",
+          "away": "C",
+          "scheduled_date": null,
+          "scheduled_time": null,
+          "venue": null,
+          "status": "scheduled",
+          "winner_house_id": null,
+          "home_score": null,
+          "away_score": null,
+          "approved": false
+        },
+        {
+          "match_id": "C02",
+          "round": "semifinal",
+          "display_order": 2,
+          "home": "B",
+          "away": "D",
+          "scheduled_date": null,
+          "scheduled_time": null,
+          "venue": null,
+          "status": "scheduled",
+          "winner_house_id": null,
+          "home_score": null,
+          "away_score": null,
+          "approved": false
+        },
+        {
+          "match_id": "C03",
+          "round": "third_place",
+          "display_order": 3,
+          "home": "LOSER:C01",
+          "away": "LOSER:C02",
+          "scheduled_date": null,
+          "scheduled_time": null,
+          "venue": null,
+          "status": "scheduled",
+          "winner_house_id": null,
+          "home_score": null,
+          "away_score": null,
+          "approved": false
+        },
+        {
+          "match_id": "C04",
+          "round": "final",
+          "display_order": 4,
+          "home": "WINNER:C01",
+          "away": "WINNER:C02",
+          "scheduled_date": null,
+          "scheduled_time": null,
+          "venue": null,
+          "status": "scheduled",
+          "winner_house_id": null,
+          "home_score": null,
+          "away_score": null,
+          "approved": false
+        }
+      ]
+    }
+  },
+  "implementation_rules": [
+    "Semifinal winners advance to final; semifinal losers advance to third-place playoff.",
+    "Champion receives 20; final loser 12; third-place winner 8; third-place loser 0.",
+    "Points are awarded only once per house per sport, after final placing is approved.",
+    "Do not award championship points for winning semifinals.",
+    "Do not invent unconfirmed match dates, kick-off times or venues.",
+    "Tie-breaking details, overs and durations are to be provided by organisers.",
+    "Treat fixture pairings as confirmed based on the coordinator-provided pairings; subsequent changes require an updated fixture file."
+  ]
+}

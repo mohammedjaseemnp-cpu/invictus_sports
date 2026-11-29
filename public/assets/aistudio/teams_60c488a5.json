@@ -1,0 +1,38 @@
+[
+  {
+    "id": "group-a",
+    "group": "A",
+    "name": "PATRIOT",
+    "colourName": "Burgundy",
+    "logoAsset": "../03_Team_Logos/patriot_source.png",
+    "colorHex": null,
+    "label": "Group A"
+  },
+  {
+    "id": "group-b",
+    "group": "B",
+    "name": "EMIZANO",
+    "colourName": "Off-white",
+    "logoAsset": "../03_Team_Logos/emizano_source.png",
+    "colorHex": null,
+    "label": "Group B"
+  },
+  {
+    "id": "group-c",
+    "group": "C",
+    "name": "ROZARIO",
+    "colourName": "Blue",
+    "logoAsset": "../03_Team_Logos/rozario_source.png",
+    "colorHex": null,
+    "label": "Group C"
+  },
+  {
+    "id": "group-d",
+    "group": "D",
+    "name": "CATALONIA",
+    "colourName": "Green",
+    "logoAsset": "../03_Team_Logos/catalonia_source.png",
+    "colorHex": null,
+    "label": "Group D"
+  }
+]

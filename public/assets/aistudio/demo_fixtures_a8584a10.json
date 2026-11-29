@@ -1,0 +1,14 @@
+[
+  {
+    "id": "DEMO-MATCH-01",
+    "isDemo": true,
+    "eventId": "sport-boys-17",
+    "homeTeamId": "group-a",
+    "awayTeamId": "group-b",
+    "round": "Demo Round",
+    "status": "scheduled",
+    "venueId": null,
+    "kickoffAt": null,
+    "score": null
+  }
+]

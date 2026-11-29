@@ -1,0 +1,29 @@
+{
+  "eventTitle": "Invictus 2.0",
+  "displayTitle": "Invictus 2.0 — Sports Day 2026",
+  "editionYear": 2026,
+  "collegeName": null,
+  "collegeLogoAsset": null,
+  "eventTheme": null,
+  "eventMotto": null,
+  "developerWebsiteDeadline": {
+    "date": "2026-11-30",
+    "time": null,
+    "timezone": "Asia/Kolkata"
+  },
+  "websiteDemonstrationDate": "2026-12-02",
+  "websiteDemonstrationMode": "Working site; on-site demonstration or local run permitted",
+  "sportsDates": [
+    "2026-12-02",
+    "2026-12-03",
+    "2026-12-09"
+  ],
+  "closingCeremonyDate": "2026-12-09",
+  "closingCeremonyVenueId": "kalpetta-district-stadium",
+  "officialResultsAvailable": false,
+  "pointsScoringRules": null,
+  "approvalRule": "Do not show draft results or unpublished content as official",
+  "version": "1.0.0",
+  "lastUpdated": "2026-11-13",
+  "timeZone": "Asia/Kolkata"
+}

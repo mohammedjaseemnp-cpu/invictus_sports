@@ -1,0 +1,108 @@
+{
+  "document": "INVICTUS 2.0 House Championship Points Scheme",
+  "version": "2.0",
+  "status": "CONFIRMED",
+  "houses": [
+    "PATRIOT",
+    "EMIZANO",
+    "ROZARIO",
+    "CATALONIA"
+  ],
+  "scoring": {
+    "individual": {
+      "1": 10,
+      "2": 6,
+      "3": 4,
+      "4": 0
+    },
+    "relay": {
+      "1": 15,
+      "2": 9,
+      "3": 6,
+      "4": 0
+    },
+    "team": {
+      "1": 20,
+      "2": 12,
+      "3": 8,
+      "4": 0
+    },
+    "badminton": {
+      "1": 10,
+      "2": 6,
+      "3": 4,
+      "4": 0
+    }
+  },
+  "rules": {
+    "fourth_place_points": 0,
+    "participation_points": 0,
+    "bonus_points": 0,
+    "only_approved_results_count": true,
+    "one_scoring_finish_per_house_per_individual_event": false,
+    "no_points_roll_down": true,
+    "team_event_points_once_per_house": true,
+    "badminton_doubles_category": "individual",
+    "fun_events_scored_by_default": false,
+    "tie_points_method": "mean_of_all_occupied_position_points",
+    "unscored_statuses": [
+      "DNS",
+      "DNF",
+      "DQ",
+      "WITHDRAWN",
+      "UNRANKED"
+    ],
+    "championship_sort": [
+      "total_points_desc",
+      "gold_desc",
+      "silver_desc",
+      "bronze_desc"
+    ],
+    "medal_table_sort": [
+      "gold_desc",
+      "silver_desc",
+      "bronze_desc"
+    ],
+    "shared_medal_awards_follow": "published_sport_specific_rules",
+    "published_results_status": "APPROVED_ONLY",
+    "audit_revisions_required": true,
+    "all_eligible_individual_finishers_score": true,
+    "individual_results_aggregate_by_house": "sum_all_approved_eligible_placements",
+    "badminton_all_formats_scoring_category": "individual",
+    "badminton_format_exception": "All badminton singles, doubles and team-format competitions use individual points: 10,6,4,0."
+  },
+  "result_schema_example": {
+    "result_id": "R001",
+    "event_id": "ATH100M_B",
+    "house_id": "PATRIOT",
+    "competitor_or_team": "example",
+    "position": 1,
+    "result_status": "FINISHED",
+    "approved": true,
+    "scoring_eligible": true,
+    "medal_award": "gold",
+    "revision": 1,
+    "approved_at": "2026-12-09T12:00:00+05:30"
+  },
+  "notes": [
+    "CONFIRMED scoring scheme; fourth and lower placements earn zero points.",
+    "Every eligible, approved individual podium finish counts. A house taking first and second in one event earns 16 points.",
+    "Badminton singles, doubles and team-format competitions all follow 10 / 6 / 4 / 0.",
+    "Relay points: 15 / 9 / 6 / 0; other team sports: 20 / 12 / 8 / 0."
+  ],
+  "examples": [
+    {
+      "scenario": "same_house_first_second_in_one_individual_event",
+      "positions": [
+        1,
+        2
+      ],
+      "house_total_points": 16
+    },
+    {
+      "scenario": "badminton_team_champion",
+      "position": 1,
+      "house_points": 10
+    }
+  ]
+}

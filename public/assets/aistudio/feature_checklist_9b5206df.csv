@@ -1,0 +1,32 @@
+﻿id,feature,area,acceptance
+P01,Global navigation,Public,"Persistent navigation, responsive, clear location, home access, working search where relevant"
+P02,Home & identity,Public,"Event name, countdown/state, featured events, schedules, updates, standing placeholders, highlights, data freshness timestamp"
+P03,The Games,Public,"Overview, theme if supplied, organisation, ceremonies, history if verified, creative identity and team information"
+P04,Sports & event directory,Public,"Filter/search by category, team, date, venue and status; event details, format and rules"
+P05,Competition formats,Public,"Heats, rounds, brackets/fixtures, draws, byes, match progression and sport-specific scoring where applicable"
+P06,Teams,Public,"Four fixed team identities, logo/colour, approved roster, calendar, standings, achievements"
+P07,Athlete profiles,Public,"Profiles with approved data, entered events, performances and honours; search/filter"
+P08,Registrations & entries,Public/admin,Display confirmed entries; admin can manage entries and flag duplicates/eligibility issues; sample entries for demo
+P09,Schedules & calendar,Public/admin,"Day and event views, rescheduling, venues, current status and printable export"
+P10,Live coverage,Public/admin,"Event/match status, scoring updates, current and next events; only show LIVE when actually updated"
+P11,Results & records,Public/admin,"Sport-appropriate marks/time/score/placement; draft, verification, publication, records and print view"
+P12,Medal & points table,Public/admin,Separate medal counts and points; derived from approved results; no invented scoring as official
+P13,Historical archive,Public/admin,"Past editions, champions, winners, personal records and archive states; sample labelled"
+P14,Venues & visitor guide,Public/admin,"Ground/court information, navigation, facilities, accessibility, FAQs and directions when supplied"
+P15,News & announcements,Public/admin,"News, notices, revisions, publication date, editorial approval and official announcements"
+P16,Media & stories,Public/admin,"Photo/video galleries, captions, interviews/featured performances, approval/consent checks"
+P17,Ceremonies,Public/admin,"Opening/closing programmes, guest/award details when provided, gallery and timetable"
+P18,Community features,Public/admin,Moderated congratulations/feedback; optional polls only where approved; no unmoderated public posts
+P19,Personal planner,Public,"Follow selected events/teams and personalised schedule; reminders if implemented, no login for public browsing"
+P20,Help & contact,Public,"FAQs, official help, verified public contacts and visitor instructions"
+A01,Admin dashboard,Administrator,"Secure sign-in, controlled users/roles, edition settings, team/event master records, audit trail"
+A02,Organiser workspace,Organiser,"Manage event schedule, venues, entries, news, media and drafts; submit results for verification"
+A03,Judge workspace,Judge,"Access assigned events, enter scores/marks and notes, submit results; cannot unilaterally publish"
+A04,Result approval workflow,Admin/authorised approver,Entered → Submitted → Verified/Approved → Published; reject/return and corrections with audit
+A05,Content publication,Admin/organiser,"Draft, preview, approve, publish, unpublish, archive; protect private data"
+A06,Role authorisation,All admin roles,Server-side checks where relevant; prevent cross-role access; no shared admin credentials
+A07,Results correction,Admin/authorised approver,Corrections attributable; published results traceable and refreshed
+Q01,Accessibility & devices,All,"Mobile/tablet/desktop/projector, keyboard support, contrast, alt text, meaningful focus and labels"
+Q02,Privacy & security,All,"Public vs private data separation, no personal phone/address, authorised media consent, safe demo credentials"
+Q03,Data freshness & integrity,All,"Updates reflect approved source, statuses clear, no fake live claims or unlabelled dummy results"
+Q04,Presentation & delivery,Developers,"Working site demo 2 Dec; backend/data working or local, feature walkthrough and judge testing"

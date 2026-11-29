@@ -1,0 +1,26 @@
+﻿id,name,genderCategory,category,subcategory,competitionFormat,date,venueId,minParticipants,maxParticipants,teamRosterMin,teamRosterMax,maxSubstitutesPerGender
+ath-boys-01,100 m Race,Boys,Athletics,Track,Individual,2026-12-09,kalpetta-district-stadium,,,,,
+ath-boys-02,200 m Race,Boys,Athletics,Track,Individual,2026-12-09,kalpetta-district-stadium,,,,,
+ath-boys-03,400 m Race,Boys,Athletics,Track,Individual,2026-12-09,kalpetta-district-stadium,,,,,
+ath-boys-04,1500 m Race,Boys,Athletics,Track,Individual,2026-12-09,kalpetta-district-stadium,,,,,
+ath-boys-05,4 × 400 m Relay,Boys,Athletics,Track,Relay,2026-12-09,kalpetta-district-stadium,,,,,
+ath-boys-06,4 × 100 m Relay,Boys,Athletics,Track,Relay,2026-12-09,kalpetta-district-stadium,,,,,
+ath-boys-07,Long Jump,Boys,Athletics,Field,Individual,2026-12-09,kalpetta-district-stadium,,,,,
+ath-boys-08,High Jump,Boys,Athletics,Field,Individual,2026-12-09,kalpetta-district-stadium,,,,,
+ath-boys-09,Shot Put,Boys,Athletics,Field,Individual,2026-12-09,kalpetta-district-stadium,,,,,
+ath-boys-10,Discus Throw,Boys,Athletics,Field,Individual,2026-12-09,kalpetta-district-stadium,,,,,
+ath-boys-11,Javelin Throw,Boys,Athletics,Field,Individual,2026-12-09,kalpetta-district-stadium,,,,,
+ath-boys-12,Hammer Throw,Boys,Athletics,Field,Individual,2026-12-09,kalpetta-district-stadium,,,,,
+ath-girls-13,Shot Put,Girls,Athletics,Field,Individual,2026-12-09,kalpetta-district-stadium,,,,,
+ath-girls-14,Discus Throw,Girls,Athletics,Field,Individual,2026-12-09,kalpetta-district-stadium,,,,,
+ath-girls-15,Hammer Throw,Girls,Athletics,Field,Individual,2026-12-09,kalpetta-district-stadium,,,,,
+ath-girls-16,Javelin Throw,Girls,Athletics,Field,Individual,2026-12-09,kalpetta-district-stadium,,,,,
+sport-boys-17,Football,Boys,Team Sports,Football,Team,2026-12-02,,10,12,,,
+sport-boys-18,Cricket,Boys,Team Sports,Cricket,Team,2026-12-02,,10,12,,,
+sport-boys-19,Badminton – Singles,Boys,Team Sports,Badminton,Individual,2026-12-03,,,,3,5,1
+sport-boys-20,Badminton – Doubles,Boys,Team Sports,Badminton,Pair,2026-12-03,,,,3,5,1
+sport-girls-21,Kho-Kho,Girls,Team Sports,Kho-Kho,Team,2026-12-03,,,,,,
+sport-girls-22,Badminton – Singles,Girls,Team Sports,Badminton,Individual,2026-12-03,,,,3,5,1
+sport-girls-23,Badminton – Doubles,Girls,Team Sports,Badminton,Pair,2026-12-03,,,,3,5,1
+sport-girls-24,Penalty Shootout,Girls,Team Sports,Penalty Shootout,Team / format TBD,2026-12-02,,,,,,
+ath-girls-walk-25,Race Walking,Girls,Athletics,Track,Individual,2026-12-09,kalpetta-district-stadium,,,,,

@@ -1,0 +1,6 @@
+{
+  "name": "Invictus 2.0 — Sports Day 2026",
+  "description": "Official championship management, live fixtures, verified points & medal standings, and role-based officiating portal for Invictus 2.0 — Sports Day 2026.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

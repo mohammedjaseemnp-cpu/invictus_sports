@@ -1,0 +1,46 @@
+[
+  {
+    "id": "sports-2026-12-02",
+    "date": "2026-12-02",
+    "label": "Team Sports — Day 1",
+    "events": [
+      "Football",
+      "Cricket",
+      "Girls’ Penalty Shootout"
+    ],
+    "venueId": null,
+    "venueStatus": "To be announced",
+    "startTime": null,
+    "endTime": null
+  },
+  {
+    "id": "sports-2026-12-03",
+    "date": "2026-12-03",
+    "label": "Team Sports — Day 2",
+    "events": [
+      "Kho-Kho",
+      "Badminton – Boys’ Singles",
+      "Badminton – Boys’ Doubles",
+      "Badminton – Girls’ Singles",
+      "Badminton – Girls’ Doubles"
+    ],
+    "venueId": null,
+    "venueStatus": "To be announced",
+    "startTime": null,
+    "endTime": null
+  },
+  {
+    "id": "sports-2026-12-09",
+    "date": "2026-12-09",
+    "label": "Athletics and Closing Ceremony",
+    "events": [
+      "Boys’ Athletics",
+      "Girls’ Athletics including Race Walking",
+      "Closing Ceremony"
+    ],
+    "venueId": "kalpetta-district-stadium",
+    "venueStatus": "Named stadium",
+    "startTime": null,
+    "endTime": null
+  }
+]

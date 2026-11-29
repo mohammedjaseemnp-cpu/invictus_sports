@@ -1,0 +1,30 @@
+[
+  {
+    "id": "DEMO-A-01",
+    "displayName": "Demo Athlete A",
+    "teamId": "group-a",
+    "genderCategory": "Boys",
+    "isDemo": true
+  },
+  {
+    "id": "DEMO-B-01",
+    "displayName": "Demo Athlete B",
+    "teamId": "group-b",
+    "genderCategory": "Boys",
+    "isDemo": true
+  },
+  {
+    "id": "DEMO-C-01",
+    "displayName": "Demo Athlete C",
+    "teamId": "group-c",
+    "genderCategory": "Girls",
+    "isDemo": true
+  },
+  {
+    "id": "DEMO-D-01",
+    "displayName": "Demo Athlete D",
+    "teamId": "group-d",
+    "genderCategory": "Girls",
+    "isDemo": true
+  }
+]
