@@ -12,6 +12,7 @@ import {
   validateBase64ImageUpload,
 } from '../src/domain/mediaValidation';
 import { computeStandings } from '../src/domain/scoringEngine';
+import { buildSupabaseRankingTables } from '../src/domain/supabaseRankingMapper';
 import {
   buildVenueSearchQuery,
   isGoogleMapsQuotaExceeded,
@@ -42,6 +43,11 @@ import {
   verifyRolePasscode,
 } from './auth';
 import { ensureUploadsDir, resolveSafeUploadPath, store } from './store';
+import {
+  checkSupabaseStatus,
+  syncDatabaseToSupabase,
+  uploadImageToSupabaseStorage,
+} from './supabaseSync';
 
 const VALID_HOUSES = new Set<HouseId>([
   'group-a',
@@ -461,6 +467,8 @@ export function buildApiRouter(): Router {
         entries: db.entries,
         fixtures: db.fixtures,
         events: db.events,
+        schedule: db.schedule,
+        venues: db.venues,
         announcements: db.announcements,
         mediaStories: role === 'judge' ? [] : db.mediaStories,
         archiveEditions: role === 'judge' ? [] : db.archiveEditions,
@@ -1069,10 +1077,10 @@ export function buildApiRouter(): Router {
         if (!target) return;
         if (status) target.status = status;
         if (req.body?.startTime !== undefined) {
-          target.startTime = cleanString(req.body.startTime, 40) || null;
+          target.startTime = cleanString(req.body.startTime, 60) || null;
         }
         if (req.body?.venueId !== undefined) {
-          target.venueId = cleanString(req.body.venueId, 80) || null;
+          target.venueId = cleanString(req.body.venueId, 120) || null;
         }
         if (req.body?.date !== undefined) {
           const cleanDate = cleanString(req.body.date, 20);
@@ -1089,7 +1097,7 @@ export function buildApiRouter(): Router {
         action: 'UPDATE_EVENT_SCHEDULE',
         entityType: 'event',
         entityId: eventId,
-        summary: `Updated event ${ev.event_name} (${ev.gender_group}): status=${updated.status}, time=${updated.startTime ?? 'TBA'}.`,
+        summary: `Updated event ${ev.event_name} (${ev.gender_group}): status=${updated.status}, time=${updated.startTime ?? 'TBA'}, venue=${updated.venueId ?? 'TBA'}.`,
         previousValue: prev,
         newValue: {
           status: updated.status,
@@ -1100,6 +1108,197 @@ export function buildApiRouter(): Router {
       });
 
       res.json(updated);
+    },
+  );
+
+  router.patch(
+    '/schedule-days/:dayId',
+    requireAuth,
+    requireRole('organiser', 'admin'),
+    (req: AuthenticatedRequest, res) => {
+      const user = req.staffUser!;
+      const dayId = cleanString(req.params.dayId, 60);
+      const db = store.getState();
+      const day = db.schedule.find((d) => d.id === dayId);
+      if (!day) {
+        res.status(404).json({ error: 'Schedule day not found.' });
+        return;
+      }
+
+      const prev = {
+        startTime: day.startTime,
+        endTime: day.endTime,
+        venueId: day.venueId,
+        venueStatus: day.venueStatus,
+      };
+
+      const applyVenueToDayEvents = Boolean(req.body?.applyVenueToDayEvents);
+      let updatedDay = day;
+
+      store.mutate((state) => {
+        const target = state.schedule.find((d) => d.id === dayId);
+        if (!target) return;
+
+        if (req.body?.startTime !== undefined) {
+          target.startTime = cleanString(req.body.startTime, 60) || null;
+        }
+        if (req.body?.endTime !== undefined) {
+          target.endTime = cleanString(req.body.endTime, 60) || null;
+        }
+        if (req.body?.venueId !== undefined) {
+          target.venueId = cleanString(req.body.venueId, 120) || null;
+        }
+        if (req.body?.venueStatus !== undefined) {
+          target.venueStatus =
+            cleanString(req.body.venueStatus, 160) || 'To be announced';
+        } else if (target.venueId) {
+          const matchedVenue = state.venues.find((v) => v.id === target.venueId);
+          target.venueStatus = matchedVenue
+            ? `Confirmed Venue · ${matchedVenue.name}, ${matchedVenue.city}`
+            : `Confirmed Venue · ${target.venueId}`;
+        }
+
+        if (applyVenueToDayEvents) {
+          const resolvedVenueLabel = (() => {
+            if (!target.venueId) return null;
+            const v = state.venues.find((item) => item.id === target.venueId);
+            return v ? `${v.name}, ${v.city}` : target.venueId;
+          })();
+
+          for (const ev of state.events) {
+            if (ev.date === target.date) {
+              ev.venueId = target.venueId;
+              if (target.startTime && !ev.startTime) {
+                ev.startTime = target.startTime;
+              }
+            }
+          }
+
+          if (target.date === '2026-12-02') {
+            for (const fix of state.fixtures) {
+              if (!fix.venue) {
+                fix.venue = resolvedVenueLabel;
+              }
+              if (target.startTime && !fix.scheduled_time) {
+                fix.scheduled_time = target.startTime;
+              }
+            }
+          }
+        }
+
+        updatedDay = target;
+      });
+
+      store.appendAudit({
+        actorRole: user.role,
+        actorName: user.displayName,
+        action: 'UPDATE_DAY_SCHEDULE_VENUE',
+        entityType: 'event',
+        entityId: dayId,
+        summary: `Updated ${updatedDay.label} (${updatedDay.date}): startTime=${updatedDay.startTime ?? 'TBA'}, venue=${updatedDay.venueId ?? 'TBA'} (${updatedDay.venueStatus})${applyVenueToDayEvents ? ' and applied to all events on this day' : ''}.`,
+        previousValue: prev,
+        newValue: {
+          startTime: updatedDay.startTime,
+          endTime: updatedDay.endTime,
+          venueId: updatedDay.venueId,
+          venueStatus: updatedDay.venueStatus,
+        },
+      });
+
+      res.json(updatedDay);
+    },
+  );
+
+  router.post(
+    '/venues',
+    requireAuth,
+    requireRole('organiser', 'admin'),
+    (req: AuthenticatedRequest, res) => {
+      const user = req.staffUser!;
+      const name = cleanString(req.body?.name, 120);
+      const city = cleanString(req.body?.city, 80) || 'Wayanad';
+      const district = cleanString(req.body?.district, 80) || 'Wayanad';
+      const stateName = cleanString(req.body?.state, 80) || 'Kerala';
+      const addressForDirections =
+        cleanString(req.body?.addressForDirections, 240) ||
+        `${name}, ${city}, ${district}, ${stateName}`;
+      const venueStatus =
+        cleanString(req.body?.venueStatus, 140) ||
+        'Confirmed Competition Venue';
+      const assignToDayId = cleanString(req.body?.assignToDayId, 40);
+
+      if (name.length < 3) {
+        res.status(400).json({
+          error: 'Venue name must be at least 3 characters.',
+        });
+        return;
+      }
+
+      const rawFacilities = Array.isArray(req.body?.facilities)
+        ? req.body.facilities
+        : typeof req.body?.facilities === 'string'
+          ? req.body.facilities.split(',')
+          : [];
+      const facilities = rawFacilities
+        .map((f: unknown) => cleanString(f, 100))
+        .filter(Boolean);
+
+      const newVenue = {
+        id: `venue-${Date.now()}`,
+        name,
+        alsoKnownAs: [city],
+        city,
+        district,
+        state: stateName,
+        country: 'India',
+        addressForDirections,
+        venueStatus,
+        sourceNote: `Added by ${user.displayName} (${user.role}) via Staff Portal.`,
+        facilities:
+          facilities.length > 0
+            ? facilities
+            : [
+                'Competition playing ground / court',
+                'First-aid & hydration station',
+                'Spectator viewing area',
+              ],
+        accessibilityNotes:
+          cleanString(req.body?.accessibilityNotes, 240) ||
+          'Ground-level access available for athletes, officials, and spectators.',
+      };
+
+      store.mutate((state) => {
+        state.venues.push(newVenue);
+
+        if (assignToDayId) {
+          const day = state.schedule.find((d) => d.id === assignToDayId);
+          if (day) {
+            day.venueId = newVenue.id;
+            day.venueStatus = `Confirmed Venue · ${newVenue.name}, ${newVenue.city}`;
+            for (const ev of state.events) {
+              if (ev.date === day.date) {
+                ev.venueId = newVenue.id;
+              }
+            }
+            if (day.date === '2026-12-02') {
+              for (const fix of state.fixtures) {
+                fix.venue = `${newVenue.name}, ${newVenue.city}`;
+              }
+            }
+          }
+        }
+      });
+
+      store.appendAudit({
+        actorRole: user.role,
+        actorName: user.displayName,
+        action: 'ADD_COMPETITION_VENUE',
+        entityType: 'event',
+        entityId: newVenue.id,
+        summary: `Added official venue "${newVenue.name}" (${newVenue.city})${assignToDayId ? ` and assigned to ${assignToDayId}` : ''}.`,
+      });
+
+      res.status(201).json(newVenue);
     },
   );
 
@@ -1166,6 +1365,64 @@ export function buildApiRouter(): Router {
     },
   );
 
+  router.patch(
+    '/entries/:entryId',
+    requireAuth,
+    requireRole('organiser', 'admin'),
+    (req: AuthenticatedRequest, res) => {
+      const user = req.staffUser!;
+      const entryId = req.params.entryId;
+      const db = store.getState();
+      const target = db.entries.find((e) => e.id === entryId);
+      if (!target) {
+        res.status(404).json({ error: 'Student entry not found.' });
+        return;
+      }
+
+      if (
+        typeof req.body?.approved === 'boolean' &&
+        req.body.approved === true &&
+        user.role !== 'admin'
+      ) {
+        res.status(403).json({
+          error: 'Only an Administrator can mark a student entry as officially approved.',
+        });
+        return;
+      }
+
+      let updated = target;
+      store.mutate((state) => {
+        const item = state.entries.find((e) => e.id === entryId);
+        if (!item) return;
+        if (typeof req.body?.displayName === 'string') {
+          const cleanName = cleanString(req.body.displayName, 80);
+          if (cleanName.length >= 2) item.displayName = cleanName;
+        }
+        if (req.body?.squadRole !== undefined) {
+          item.squadRole = cleanString(req.body.squadRole, 60) || undefined;
+        }
+        if (typeof req.body?.approved === 'boolean' && user.role === 'admin') {
+          item.approved = req.body.approved;
+          if (req.body.approved) {
+            item.isDemo = false;
+          }
+        }
+        updated = item;
+      });
+
+      store.appendAudit({
+        actorRole: user.role,
+        actorName: user.displayName,
+        action: 'UPDATE_ENTRY',
+        entityType: 'entry',
+        entityId: entryId,
+        summary: `Updated student entry ${updated.displayName} (${updated.houseId}, approved=${updated.approved}).`,
+      });
+
+      res.json(updated);
+    },
+  );
+
   router.delete(
     '/entries/:entryId',
     requireAuth,
@@ -1194,6 +1451,59 @@ export function buildApiRouter(): Router {
       });
 
       res.json({ ok: true });
+    },
+  );
+
+  // ---------------------------------------------------------------------------
+  // STUDENT DETAILS & INDIVIDUAL RANKINGS + SUPABASE BACKEND SYNC
+  // ---------------------------------------------------------------------------
+  router.get('/students/rankings', (_req, res) => {
+    const db = store.getState();
+    const mapped = buildSupabaseRankingTables({
+      houses: db.houses,
+      events: db.events,
+      entries: db.entries,
+      results: db.results,
+      scoringConfig: db.scoringConfig,
+    });
+    res.json(mapped);
+  });
+
+  router.get(
+    '/supabase/status',
+    requireAuth,
+    requireRole('organiser', 'admin'),
+    async (_req: AuthenticatedRequest, res) => {
+      const status = await checkSupabaseStatus(store.getState());
+      res.json(status);
+    },
+  );
+
+  router.post(
+    '/supabase/sync',
+    requireAuth,
+    requireRole('organiser', 'admin'),
+    async (req: AuthenticatedRequest, res) => {
+      const user = req.staffUser!;
+      const db = store.getState();
+      const syncResult = await syncDatabaseToSupabase(db);
+      const status = await checkSupabaseStatus(db);
+
+      store.appendAudit({
+        actorRole: user.role,
+        actorName: user.displayName,
+        action: 'SUPABASE_BACKEND_SYNC',
+        entityType: 'settings',
+        entityId: 'supabase-sync',
+        summary: syncResult.ok
+          ? `Synchronized ${syncResult.counts.students} student details, ${syncResult.counts.eventRankings} event rankings, and ${syncResult.counts.houseStandings} house standings to Supabase.`
+          : `Attempted Supabase sync (${syncResult.error ?? 'table setup required'}).`,
+      });
+
+      res.json({
+        syncResult,
+        status,
+      });
     },
   );
 
@@ -1307,7 +1617,7 @@ export function buildApiRouter(): Router {
     '/media',
     requireAuth,
     requireRole('organiser', 'admin'),
-    (req: AuthenticatedRequest, res) => {
+    async (req: AuthenticatedRequest, res) => {
       const user = req.staffUser!;
       const title = cleanString(req.body?.title, 120);
       const caption = cleanString(req.body?.caption, 500);
@@ -1379,7 +1689,12 @@ export function buildApiRouter(): Router {
             return;
           }
           fs.writeFileSync(targetPath, validated.buffer);
-          imageUrl = `/api/uploads/${filename}`;
+          const supabasePublicUrl = await uploadImageToSupabaseStorage(
+            filename,
+            validated.buffer,
+            validated.mimeType,
+          );
+          imageUrl = supabasePublicUrl ?? `/api/uploads/${filename}`;
         } catch (err) {
           res.status(400).json({
             error:

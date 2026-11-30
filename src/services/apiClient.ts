@@ -14,8 +14,10 @@ import type {
   MediaStory,
   PublicBootstrapPayload,
   ResultStatus,
+  ScheduleDay,
   SportEvent,
   StaffRole,
+  Venue,
 } from '../domain/types';
 import type { EligibilityIssue } from '../domain/bracketEngine';
 import {
@@ -38,6 +40,8 @@ export interface StaffWorkspacePayload {
   entries: AthleteEntry[];
   fixtures: BracketFixture[];
   events: SportEvent[];
+  schedule: ScheduleDay[];
+  venues: Venue[];
   announcements: Announcement[];
   mediaStories: MediaStory[];
   archiveEditions: ArchiveEditionRecord[];
@@ -248,6 +252,44 @@ export const apiClient = {
     });
   },
 
+  updateScheduleDay(
+    token: string,
+    dayId: string,
+    payload: {
+      startTime?: string | null;
+      endTime?: string | null;
+      venueId?: string | null;
+      venueStatus?: string;
+      applyVenueToDayEvents?: boolean;
+    },
+  ): Promise<ScheduleDay> {
+    return apiRequest(`/api/schedule-days/${encodeURIComponent(dayId)}`, {
+      method: 'PATCH',
+      token,
+      body: payload,
+    });
+  },
+
+  createVenue(
+    token: string,
+    payload: {
+      name: string;
+      city: string;
+      district?: string;
+      addressForDirections?: string;
+      venueStatus?: string;
+      facilities?: string;
+      accessibilityNotes?: string;
+      assignToDayId?: string;
+    },
+  ): Promise<Venue> {
+    return apiRequest('/api/venues', {
+      method: 'POST',
+      token,
+      body: payload,
+    });
+  },
+
   createEntry(
     token: string,
     payload: {
@@ -266,9 +308,117 @@ export const apiClient = {
     });
   },
 
+  updateEntry(
+    token: string,
+    entryId: string,
+    payload: {
+      displayName?: string;
+      squadRole?: string;
+      approved?: boolean;
+    },
+  ): Promise<AthleteEntry> {
+    return apiRequest(`/api/entries/${encodeURIComponent(entryId)}`, {
+      method: 'PATCH',
+      token,
+      body: payload,
+    });
+  },
+
   deleteEntry(token: string, entryId: string): Promise<{ ok: boolean }> {
     return apiRequest(`/api/entries/${encodeURIComponent(entryId)}`, {
       method: 'DELETE',
+      token,
+    });
+  },
+
+  fetchStudentRankings(): Promise<{
+    studentRankings: Array<{
+      id: string;
+      display_name: string;
+      house_id: HouseId;
+      house_name: string;
+      gender_category: 'Boys' | 'Girls' | 'Mixed';
+      event_ids: string[];
+      event_names: string[];
+      squad_role: string | null;
+      approved: boolean;
+      is_demo: boolean;
+      student_rank: number;
+      points_contributed: number;
+      medals_gold: number;
+      medals_silver: number;
+      medals_bronze: number;
+      total_medals: number;
+      best_position: number | null;
+      events_competed_count: number;
+      results_summary: string;
+      updated_at: string;
+    }>;
+  }> {
+    return apiRequest('/api/students/rankings');
+  },
+
+  fetchSupabaseStatus(token: string): Promise<{
+    configured: boolean;
+    projectUrl: string | null;
+    keyType: 'service_role' | 'publishable' | 'none';
+    mediaBucket: string;
+    connected: boolean;
+    allTablesReady: boolean;
+    lastSyncedAt: string | null;
+    lastError: string | null;
+    syncedCounts: {
+      students: number;
+      eventRankings: number;
+      houseStandings: number;
+    };
+    tables: Array<{
+      table: string;
+      ready: boolean;
+      rowCount: number;
+      error: string | null;
+    }>;
+    setupSql: string;
+  }> {
+    return apiRequest('/api/supabase/status', { token });
+  },
+
+  syncSupabaseNow(token: string): Promise<{
+    syncResult: {
+      ok: boolean;
+      syncedAt: string | null;
+      error: string | null;
+      counts: {
+        students: number;
+        eventRankings: number;
+        houseStandings: number;
+      };
+    };
+    status: {
+      configured: boolean;
+      projectUrl: string | null;
+      keyType: 'service_role' | 'publishable' | 'none';
+      mediaBucket: string;
+      connected: boolean;
+      allTablesReady: boolean;
+      lastSyncedAt: string | null;
+      lastError: string | null;
+      syncedCounts: {
+        students: number;
+        eventRankings: number;
+        houseStandings: number;
+      };
+      tables: Array<{
+        table: string;
+        ready: boolean;
+        rowCount: number;
+        error: string | null;
+      }>;
+      setupSql: string;
+    };
+  }> {
+    return apiRequest('/api/supabase/sync', {
+      method: 'POST',
       token,
     });
   },

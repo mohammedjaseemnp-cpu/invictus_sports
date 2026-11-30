@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Printer } from 'lucide-react';
 import { formatPoints } from '../domain/scoringEngine';
+import { buildSupabaseRankingTables } from '../domain/supabaseRankingMapper';
 import type { PublicBootstrapPayload } from '../domain/types';
 import { HouseCrest } from '../components/HouseCrest';
 
@@ -8,11 +9,20 @@ interface StandingsViewProps {
   data: PublicBootstrapPayload;
 }
 
-type StandingsTab = 'points' | 'medals' | 'results' | 'rules';
+type StandingsTab = 'points' | 'medals' | 'students' | 'results' | 'rules';
 
 export function StandingsView({ data }: StandingsViewProps) {
   const [subTab, setSubTab] = useState<StandingsTab>('points');
   const [showDemoSamples, setShowDemoSamples] = useState(false);
+
+  const studentRankings = buildSupabaseRankingTables({
+    houses: data.houses,
+    events: data.events,
+    entries: data.entries,
+    results: data.publishedResults,
+    scoringConfig: data.scoringConfig,
+    includeDemoInPoints: false,
+  }).studentRankings;
 
   const getEventName = (eventId: string) => {
     const ev = data.events.find((e) => e.event_id === eventId);
@@ -47,12 +57,16 @@ export function StandingsView({ data }: StandingsViewProps) {
           <div
             role="tablist"
             aria-label="Standings sections"
-            className="inline-flex items-center gap-1 p-1 bg-[#EFECE6] rounded-lg"
+            className="flex flex-wrap max-w-full items-center gap-1 p-1 bg-[#EFECE6] rounded-lg"
           >
             {(
               [
                 { id: 'points', label: 'Championship Points' },
                 { id: 'medals', label: 'Separate Medal Table' },
+                {
+                  id: 'students',
+                  label: `Student Rankings (${studentRankings.length})`,
+                },
                 {
                   id: 'results',
                   label: `Published Results (${data.publishedResults.length})`,
@@ -317,6 +331,97 @@ export function StandingsView({ data }: StandingsViewProps) {
                   </tr>
                 );
               })}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {/* SUBTAB 2B: INDIVIDUAL STUDENT RANKINGS LEADERBOARD */}
+      {subTab === 'students' && (
+        <section
+          data-testid="public-student-rankings-table"
+          className="bg-white border border-stone-200 rounded-xl overflow-x-auto"
+        >
+          <div className="p-5 border-b border-stone-200 flex flex-wrap items-baseline justify-between gap-4">
+            <div>
+              <h2 className="font-display text-2xl font-bold text-[#141413]">
+                Individual Student Rankings & Points Leaderboard
+              </h2>
+              <p className="text-xs text-stone-600 mt-0.5">
+                Ranked by official championship points contributed → Gold →
+                Silver → Bronze → Best Placement. Synced with Supabase (
+                <code>invictus_student_entries</code>).
+              </p>
+            </div>
+            <p className="text-xs font-mono text-stone-500">
+              {studentRankings.length} registered student athletes
+            </p>
+          </div>
+
+          <table className="w-full text-sm text-left">
+            <thead className="bg-[#EFECE6] text-stone-700 text-xs border-b border-stone-200">
+              <tr>
+                <th className="py-3 px-4 font-semibold">Rank</th>
+                <th className="py-3 px-4 font-semibold">Student Athlete</th>
+                <th className="py-3 px-4 font-semibold">House & Division</th>
+                <th className="py-3 px-4 font-semibold">Entered Events</th>
+                <th className="py-3 px-4 font-semibold text-center">
+                  Medals (G/S/B)
+                </th>
+                <th className="py-3 px-4 font-semibold text-right">
+                  Best Finish
+                </th>
+                <th className="py-3 px-4 font-semibold text-right">
+                  Points Contributed
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-200">
+              {studentRankings.map((student) => (
+                <tr key={student.id}>
+                  <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#1B2A4A]">
+                    #{student.student_rank}
+                  </td>
+                  <td className="py-3.5 px-4">
+                    <p className="font-semibold text-[#141413]">
+                      {student.display_name}
+                    </p>
+                    <p className="text-xs text-stone-500 font-mono">
+                      {student.id}
+                      {student.squad_role ? ` · ${student.squad_role}` : ''}
+                      {student.is_demo ? ' · Demo Sample' : ''}
+                    </p>
+                  </td>
+                  <td className="py-3.5 px-4">
+                    <p className="font-semibold text-[#141413]">
+                      {student.house_name}
+                    </p>
+                    <p className="text-xs text-stone-500">
+                      {student.gender_category}
+                    </p>
+                  </td>
+                  <td className="py-3.5 px-4 text-xs text-stone-700">
+                    {student.event_names.join(', ')}
+                    {student.results_summary && (
+                      <p className="text-[11px] font-mono text-emerald-800 mt-0.5">
+                        {student.results_summary}
+                      </p>
+                    )}
+                  </td>
+                  <td className="py-3.5 px-4 text-center font-mono tabular-nums text-xs">
+                    {student.medals_gold} / {student.medals_silver} /{' '}
+                    {student.medals_bronze}
+                  </td>
+                  <td className="py-3.5 px-4 text-right font-mono tabular-nums text-xs">
+                    {student.best_position !== null
+                      ? `#${student.best_position}`
+                      : '—'}
+                  </td>
+                  <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-[#141413]">
+                    {formatPoints(student.points_contributed)} pts
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </section>

@@ -6,11 +6,41 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+:root {
+  --house-primary: #1b2a4a;
+  --house-primary-hover: #14203a;
+  --house-accent-text: #ffffff;
+  --house-page-bg: #f8f7f4;
+  --house-header-bg: #f8f7f4;
+  --house-card-tint: #f8f7f4;
+  --house-border: #e7e5e4;
+}
+
+@keyframes houseThemeSweep {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  35% {
+    opacity: 0.24;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+.animate-house-theme-sweep {
+  animation: houseThemeSweep 750ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
     color: #141413;
-    background-color: #f8f7f4;
+    background-color: var(--house-page-bg);
+    transition: background-color 500ms ease, color 300ms ease;
   }
 
   h1,

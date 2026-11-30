@@ -4,6 +4,8 @@ import {
   deriveTournamentFinalPlacements,
   resolveBracketFixtures,
 } from '../domain/bracketEngine';
+import { formatPoints } from '../domain/scoringEngine';
+import { buildSupabaseRankingTables } from '../domain/supabaseRankingMapper';
 import type { PublicBootstrapPayload, SportEvent } from '../domain/types';
 import { HouseCrest } from '../components/HouseCrest';
 
@@ -314,7 +316,7 @@ export function EventsFixturesView({
         <div
           role="tablist"
           aria-label="Events sections"
-          className="inline-flex items-center gap-1 p-1 bg-[#EFECE6] rounded-lg self-start md:self-auto"
+          className="flex flex-wrap max-w-full items-center gap-1 p-1 bg-[#EFECE6] rounded-lg self-start md:self-auto"
         >
           {(
             [
@@ -612,7 +614,7 @@ export function EventsFixturesView({
               />
             </div>
 
-            <div className="inline-flex items-center gap-1 p-1 bg-[#EFECE6] rounded-md overflow-x-auto">
+            <div className="flex flex-wrap max-w-full items-center gap-1 p-1 bg-[#EFECE6] rounded-md">
               <button
                 type="button"
                 onClick={() => setAthleteHouseFilter('All')}
@@ -642,81 +644,103 @@ export function EventsFixturesView({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {filteredEntries.map((entry) => {
-              const house = data.houses.find((h) => h.id === entry.houseId)!;
-              const enteredEvents = entry.eventIds
-                .map((id) => data.events.find((e) => e.event_id === id))
-                .filter(Boolean) as SportEvent[];
-              const athleteResults = data.publishedResults.filter(
-                (r) =>
-                  r.participant_id === entry.id ||
-                  r.competitor_or_team.toLowerCase() ===
-                    entry.displayName.toLowerCase(),
+            {(() => {
+              const rankingByStudentId = new Map(
+                buildSupabaseRankingTables({
+                  houses: data.houses,
+                  events: data.events,
+                  entries: data.entries,
+                  results: data.publishedResults,
+                  scoringConfig: data.scoringConfig,
+                  includeDemoInPoints: false,
+                }).studentRankings.map((s) => [s.id, s]),
               );
 
-              return (
-                <article
-                  key={entry.id}
-                  className="bg-white border border-stone-200 rounded-xl p-5 space-y-4"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-center gap-3.5">
-                      <HouseCrest house={house} size="md" />
-                      <div>
-                        <p className="text-xs text-stone-500">
-                          {house.name} ({house.group}) · {entry.genderCategory} ·{' '}
-                          <span className="font-mono">{entry.id}</span>
-                        </p>
-                        <h3 className="text-lg font-bold text-[#141413] mt-0.5">
-                          {entry.displayName}
-                        </h3>
-                        {entry.squadRole && (
-                          <p className="text-xs text-stone-600">{entry.squadRole}</p>
+              return filteredEntries.map((entry) => {
+                const house = data.houses.find((h) => h.id === entry.houseId)!;
+                const enteredEvents = entry.eventIds
+                  .map((id) => data.events.find((e) => e.event_id === id))
+                  .filter(Boolean) as SportEvent[];
+                const athleteResults = data.publishedResults.filter(
+                  (r) =>
+                    r.participant_id === entry.id ||
+                    r.competitor_or_team.toLowerCase() ===
+                      entry.displayName.toLowerCase(),
+                );
+                const rankRow = rankingByStudentId.get(entry.id);
+
+                return (
+                  <article
+                    key={entry.id}
+                    className="bg-white border border-stone-200 rounded-xl p-5 space-y-4"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-center gap-3.5">
+                        <HouseCrest house={house} size="md" />
+                        <div>
+                          <p className="text-xs text-stone-500">
+                            {house.name} ({house.group}) · {entry.genderCategory} ·{' '}
+                            <span className="font-mono">{entry.id}</span>
+                          </p>
+                          <h3 className="text-lg font-bold text-[#141413] mt-0.5">
+                            {entry.displayName}
+                          </h3>
+                          {entry.squadRole && (
+                            <p className="text-xs text-stone-600">{entry.squadRole}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0 space-y-1">
+                        <span className="block text-xs font-mono text-stone-600">
+                          {entry.isDemo ? 'Demonstration Sample' : 'Approved Entry'}
+                        </span>
+                        {rankRow && (
+                          <span className="inline-block px-2 py-0.5 rounded bg-[#F8F7F4] border border-stone-200 text-[11px] font-mono font-semibold text-[#1B2A4A]">
+                            Rank #{rankRow.student_rank} ·{' '}
+                            {formatPoints(rankRow.points_contributed)} pts
+                          </span>
                         )}
                       </div>
                     </div>
-                    <span className="text-xs font-mono text-stone-600 shrink-0">
-                      {entry.isDemo ? 'Demonstration Sample' : 'Approved Entry'}
-                    </span>
-                  </div>
 
-                  <div className="pt-3 border-t border-stone-200 space-y-2 text-xs">
-                    <p className="font-semibold text-stone-700">Entered Events</p>
-                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-stone-600">
-                      {enteredEvents.map((ev) => (
-                        <button
-                          key={ev.event_id}
-                          type="button"
-                          onClick={() => onSelectEvent(ev)}
-                          className="text-[#1B2A4A] hover:underline cursor-pointer"
-                        >
-                          {ev.displayName ?? ev.event_name} ({ev.gender_group})
-                        </button>
-                      ))}
-                    </div>
-
-                    {athleteResults.length > 0 && (
-                      <div className="pt-2">
-                        <p className="font-semibold text-stone-700">
-                          Approved Performances
-                        </p>
-                        {athleteResults.map((res) => (
-                          <p
-                            key={res.result_id}
-                            className="font-mono text-stone-700 mt-0.5"
+                    <div className="pt-3 border-t border-stone-200 space-y-2 text-xs">
+                      <p className="font-semibold text-stone-700">Entered Events</p>
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 text-stone-600">
+                        {enteredEvents.map((ev) => (
+                          <button
+                            key={ev.event_id}
+                            type="button"
+                            onClick={() => onSelectEvent(ev)}
+                            className="text-[#1B2A4A] hover:underline cursor-pointer"
                           >
-                            Pos {res.position ?? res.result_status} · {res.performance} ·{' '}
-                            {res.medal_award !== 'none'
-                              ? `${res.medal_award.toUpperCase()} medal`
-                              : 'No medal'}
-                          </p>
+                            {ev.displayName ?? ev.event_name} ({ev.gender_group})
+                          </button>
                         ))}
                       </div>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
+
+                      {athleteResults.length > 0 && (
+                        <div className="pt-2">
+                          <p className="font-semibold text-stone-700">
+                            Approved Performances
+                          </p>
+                          {athleteResults.map((res) => (
+                            <p
+                              key={res.result_id}
+                              className="font-mono text-stone-700 mt-0.5"
+                            >
+                              Pos {res.position ?? res.result_status} · {res.performance} ·{' '}
+                              {res.medal_award !== 'none'
+                                ? `${res.medal_award.toUpperCase()} medal`
+                                : 'No medal'}
+                            </p>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                );
+              });
+            })()}
           </div>
         </div>
       )}

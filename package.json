@@ -10,10 +10,11 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/domain/scoringEngine.test.ts src/domain/bracketEngine.test.ts src/domain/mediaValidation.test.ts src/domain/venueMapUtils.test.ts src/domain/countdownUtils.test.ts"
+    "test": "tsx --test src/domain/scoringEngine.test.ts src/domain/bracketEngine.test.ts src/domain/mediaValidation.test.ts src/domain/venueMapUtils.test.ts src/domain/countdownUtils.test.ts src/domain/supabaseRankingMapper.test.ts src/domain/houseThemeEngine.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
+    "@supabase/supabase-js": "^2.119.2",
     "@tailwindcss/vite": "^4.3.3",
     "@types/google.maps": "^3.67.0",
     "@vis.gl/react-google-maps": "^1.10.2",

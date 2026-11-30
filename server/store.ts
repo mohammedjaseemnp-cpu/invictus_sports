@@ -35,6 +35,10 @@ import type {
   Venue,
 } from '../src/domain/types';
 import type { RoleCredentialMap } from './auth';
+import {
+  hydrateOrSeedSupabase,
+  syncDatabaseToSupabase,
+} from './supabaseSync';
 
 export interface PersistentDatabase {
   settings: EditionSettings;
@@ -114,6 +118,34 @@ class DataStore {
 
   constructor() {
     this.db = this.load();
+    void hydrateOrSeedSupabase(this.db, (remote) => {
+      this.mergeRemoteSnapshot(remote);
+    });
+  }
+
+  private mergeRemoteSnapshot(remote: Partial<PersistentDatabase>): void {
+    const defaults = cloneSeed();
+    const preservedCredentials = {
+      ...(remote.roleCredentials ?? {}),
+      ...this.db.roleCredentials,
+    };
+    this.db = {
+      ...defaults,
+      ...this.db,
+      ...remote,
+      settings: {
+        ...defaults.settings,
+        ...this.db.settings,
+        ...(remote.settings ?? {}),
+      },
+      archiveEditions:
+        remote.archiveEditions ??
+        this.db.archiveEditions ??
+        defaults.archiveEditions,
+      roleCredentials: preservedCredentials,
+      auditLog: remote.auditLog ?? this.db.auditLog ?? defaults.auditLog,
+    };
+    this.saveLocalOnly(this.db);
   }
 
   private load(): PersistentDatabase {
@@ -129,6 +161,10 @@ class DataStore {
         return {
           ...defaults,
           ...parsed,
+          settings: {
+            ...defaults.settings,
+            ...(parsed.settings ?? {}),
+          },
           archiveEditions: parsed.archiveEditions ?? defaults.archiveEditions,
           roleCredentials: parsed.roleCredentials ?? {},
           auditLog: parsed.auditLog ?? defaults.auditLog,
@@ -138,17 +174,22 @@ class DataStore {
       console.error('Failed to read store.json; initializing fresh seed:', err);
     }
     const fresh = cloneSeed();
-    this.save(fresh);
+    this.saveLocalOnly(fresh);
     return fresh;
   }
 
-  private save(nextDb: PersistentDatabase): void {
+  private saveLocalOnly(nextDb: PersistentDatabase): void {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
     const tmpFile = `${STORE_FILE}.tmp`;
     fs.writeFileSync(tmpFile, JSON.stringify(nextDb, null, 2), 'utf8');
     fs.renameSync(tmpFile, STORE_FILE);
+  }
+
+  private save(nextDb: PersistentDatabase): void {
+    this.saveLocalOnly(nextDb);
+    void syncDatabaseToSupabase(nextDb);
   }
 
   public getState(): PersistentDatabase {
@@ -203,3 +244,4 @@ class DataStore {
 }
 
 export const store = new DataStore();
+

@@ -10,6 +10,7 @@ import { StaffAuthGate } from '../components/StaffAuthGate';
 import { StaffResultsDesk } from '../components/StaffResultsDesk';
 import { StaffOperationsDesk } from '../components/StaffOperationsDesk';
 import { StaffMediaArchiveDesk } from '../components/StaffMediaArchiveDesk';
+import { SupabaseBackendStatusCard } from '../components/SupabaseBackendStatusCard';
 
 interface StaffPortalViewProps {
   token: string | null;
@@ -266,16 +267,21 @@ export function StaffPortalView({
 
       {/* Admin Edition Settings (A01) */}
       {effectiveTab === 'settings' && role === 'admin' && (
-        <section className="bg-white border border-stone-200 rounded-xl p-6 space-y-6">
-          <div>
-            <h2 className="font-display text-2xl font-bold text-[#141413]">
-              Edition Settings & Standings Finalisation
-            </h2>
-            <p className="text-xs text-stone-600 mt-0.5">
-              Control public provisional status, host institution label, and
-              demonstration data reset.
-            </p>
-          </div>
+        <div className="space-y-6">
+          <SupabaseBackendStatusCard
+            token={token}
+            onSynced={handleRefreshAll}
+          />
+          <section className="bg-white border border-stone-200 rounded-xl p-6 space-y-6">
+            <div>
+              <h2 className="font-display text-2xl font-bold text-[#141413]">
+                Edition Settings & Standings Finalisation
+              </h2>
+              <p className="text-xs text-stone-600 mt-0.5">
+                Control public provisional status, host institution label, and
+                demonstration data reset.
+              </p>
+            </div>
 
           {settingsMsg && (
             <p className="text-sm p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-900">
@@ -374,7 +380,8 @@ export function StaffPortalView({
               Reset Demo Records
             </button>
           </div>
-        </section>
+          </section>
+        </div>
       )}
 
       {/* Immutable Audit Trail (A01 & A07) */}

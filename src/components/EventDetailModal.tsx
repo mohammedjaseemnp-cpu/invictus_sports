@@ -99,7 +99,9 @@ export function EventDetailModal({
               <div>
                 <dt className="text-xs text-stone-500">Venue</dt>
                 <dd className="font-medium text-[#141413] mt-0.5">
-                  {venue ? `${venue.name}, ${venue.city}` : 'To be announced'}
+                  {venue
+                    ? `${venue.name}, ${venue.city}`
+                    : event.venueId || 'To be announced'}
                 </dd>
               </div>
             </div>

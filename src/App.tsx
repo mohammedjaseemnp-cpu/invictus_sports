@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
+import { getHouseThemePalette } from './domain/houseThemeEngine';
 import { apiClient } from './services/apiClient';
 import type {
   AuthSessionUser,
+  HouseId,
   PublicBootstrapPayload,
   SportEvent,
 } from './domain/types';
 import { LayoutHeader, type NavTab } from './components/LayoutHeader';
 import { EventDetailModal } from './components/EventDetailModal';
+import { HouseIdentityModal } from './components/HouseIdentityModal';
 import { HomeView } from './views/HomeView';
 import { EventsFixturesView } from './views/EventsFixturesView';
 import { StandingsView } from './views/StandingsView';
@@ -25,6 +28,55 @@ export default function App() {
 
   // Selected event modal
   const [selectedEvent, setSelectedEvent] = useState<SportEvent | null>(null);
+
+  // Active House Theme & Selected House Identity Modal
+  const [activeThemeHouseId, setActiveThemeHouseId] =
+    useState<HouseId | null>(null);
+  const [selectedModalHouseId, setSelectedModalHouseId] =
+    useState<HouseId | null>(null);
+  const [themeTransitionKey, setThemeTransitionKey] = useState(0);
+
+  const activeHouseTheme = activeThemeHouseId
+    ? getHouseThemePalette(activeThemeHouseId)
+    : null;
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (activeHouseTheme) {
+      root.style.setProperty('--house-primary', activeHouseTheme.primaryHex);
+      root.style.setProperty(
+        '--house-primary-hover',
+        activeHouseTheme.primaryHoverHex,
+      );
+      root.style.setProperty(
+        '--house-accent-text',
+        activeHouseTheme.accentTextHex,
+      );
+      root.style.setProperty('--house-page-bg', activeHouseTheme.pageBgHex);
+      root.style.setProperty('--house-header-bg', activeHouseTheme.headerBgHex);
+      root.style.setProperty('--house-card-tint', activeHouseTheme.cardTintHex);
+      root.style.setProperty('--house-border', activeHouseTheme.borderHex);
+    } else {
+      root.style.setProperty('--house-primary', '#1b2a4a');
+      root.style.setProperty('--house-primary-hover', '#14203a');
+      root.style.setProperty('--house-accent-text', '#ffffff');
+      root.style.setProperty('--house-page-bg', '#f8f7f4');
+      root.style.setProperty('--house-header-bg', '#f8f7f4');
+      root.style.setProperty('--house-card-tint', '#f8f7f4');
+      root.style.setProperty('--house-border', '#e7e5e4');
+    }
+  }, [activeHouseTheme]);
+
+  const handleSelectHouse = (houseId: HouseId) => {
+    setActiveThemeHouseId(houseId);
+    setSelectedModalHouseId(houseId);
+    setThemeTransitionKey((k) => k + 1);
+  };
+
+  const handleResetHouseTheme = () => {
+    setActiveThemeHouseId(null);
+    setThemeTransitionKey((k) => k + 1);
+  };
 
   // Public login-free Personal Planner bookmarks (no credentials stored here)
   const [followedEventIds, setFollowedEventIds] = useState<string[]>(() => {
@@ -97,7 +149,28 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F7F4] text-[#141413]">
+    <div
+      className="min-h-screen flex flex-col text-[#141413] transition-colors duration-500 relative"
+      style={{
+        backgroundColor: activeHouseTheme
+          ? activeHouseTheme.pageBgHex
+          : '#F8F7F4',
+      }}
+    >
+      {/* Animated Full-Viewport Theme Transition Sweep */}
+      {themeTransitionKey > 0 && (
+        <div
+          key={themeTransitionKey}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-30 animate-house-theme-sweep"
+          style={{
+            background: activeHouseTheme
+              ? `radial-gradient(circle at 50% 35%, ${activeHouseTheme.rippleHex} 0%, transparent 72%)`
+              : 'radial-gradient(circle at 50% 35%, #1B2A4A 0%, transparent 72%)',
+          }}
+        />
+      )}
+
       {gmpQuotaExceeded && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
           <span>
@@ -119,6 +192,13 @@ export default function App() {
         activeTab={activeTab}
         onNavigate={handleNavigate}
         staffUser={staffUser}
+        activeHouseTheme={activeHouseTheme}
+        onResetHouseTheme={handleResetHouseTheme}
+        onOpenHouseProfile={() => {
+          if (activeThemeHouseId) {
+            setSelectedModalHouseId(activeThemeHouseId);
+          }
+        }}
       />
 
       <main className="flex-1">
@@ -148,6 +228,9 @@ export default function App() {
                 data={publicData}
                 onNavigate={handleNavigate}
                 onSelectEvent={setSelectedEvent}
+                activeThemeHouseId={activeThemeHouseId}
+                onSelectHouse={handleSelectHouse}
+                onResetHouseTheme={handleResetHouseTheme}
                 onRefresh={fetchPublicData}
               />
             )}
@@ -206,11 +289,31 @@ export default function App() {
               onToggleFollow={handleToggleFollow}
               onClose={() => setSelectedEvent(null)}
             />
+
+            <HouseIdentityModal
+              houseId={selectedModalHouseId}
+              data={publicData}
+              activeThemeHouseId={activeThemeHouseId}
+              onSelectHouse={handleSelectHouse}
+              onResetTheme={handleResetHouseTheme}
+              onSelectEvent={setSelectedEvent}
+              onClose={() => setSelectedModalHouseId(null)}
+            />
           </>
         ) : null}
       </main>
 
-      <footer className="border-t border-stone-200 bg-white">
+      <footer
+        className="border-t transition-colors duration-500"
+        style={{
+          backgroundColor: activeHouseTheme
+            ? activeHouseTheme.headerBgHex
+            : '#FFFFFF',
+          borderColor: activeHouseTheme
+            ? activeHouseTheme.borderHex
+            : '#e7e5e4',
+        }}
+      >
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-stone-600">
           <div>
             <p className="font-semibold text-[#141413]">

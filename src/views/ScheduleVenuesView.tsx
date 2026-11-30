@@ -112,7 +112,11 @@ export function ScheduleVenuesView({
                   </div>
                   <div className="text-sm text-stone-700 sm:text-right">
                     <p className="font-medium text-[#141413]">
-                      {venue ? venue.name : 'Venue: To be announced'}
+                      {venue
+                        ? venue.name
+                        : day.venueId
+                          ? day.venueId
+                          : 'Venue: To be announced'}
                     </p>
                     <p className="text-xs text-stone-500 mt-0.5">
                       {venue
@@ -144,7 +148,8 @@ export function ScheduleVenuesView({
                             {ev.gender_group} · {ev.category} · {ev.subcategory} ·{' '}
                             <span className="font-mono">
                               {ev.startTime ?? 'Time TBA'}
-                            </span>
+                            </span>{' '}
+                            · {getVenueName(ev.venueId)}
                           </p>
                         </div>
 
@@ -361,33 +366,64 @@ export function ScheduleVenuesView({
             </section>
           ))}
 
-          {/* Pending TBA Venues */}
+          {/* Team Sports Day 1 & Day 2 Venue Status Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <section className="bg-white border border-stone-200 rounded-xl p-6 space-y-2">
-              <p className="text-xs font-mono text-stone-500">2 December 2026</p>
-              <h3 className="font-display text-2xl font-bold text-[#141413]">
-                Team Sports Day 1 Grounds
-              </h3>
-              <p className="text-sm text-stone-600">
-                Hosting Football, Cricket, and Girls’ Penalty Shootout.
-              </p>
-              <p className="text-sm font-semibold text-[#141413] pt-2">
-                Venue Status: To be announced
-              </p>
-            </section>
+            {(() => {
+              const day1 = data.schedule.find((d) => d.id === 'day-1');
+              const day2 = data.schedule.find((d) => d.id === 'day-2');
+              return (
+                <>
+                  <section className="bg-white border border-stone-200 rounded-xl p-6 space-y-2">
+                    <p className="text-xs font-mono text-stone-500">
+                      2 December 2026 ·{' '}
+                      {day1?.startTime ?? 'Start time: To be announced'}
+                    </p>
+                    <h3 className="font-display text-2xl font-bold text-[#141413]">
+                      Team Sports Day 1 Grounds
+                    </h3>
+                    <p className="text-sm text-stone-600">
+                      Hosting Football, Cricket, and Girls’ Penalty Shootout.
+                    </p>
+                    <p className="text-sm font-semibold text-[#141413] pt-2">
+                      Venue:{' '}
+                      {day1?.venueId
+                        ? getVenueName(day1.venueId)
+                        : 'To be announced'}
+                    </p>
+                    {day1?.venueStatus && (
+                      <p className="text-xs text-stone-500">
+                        Status: {day1.venueStatus}
+                      </p>
+                    )}
+                  </section>
 
-            <section className="bg-white border border-stone-200 rounded-xl p-6 space-y-2">
-              <p className="text-xs font-mono text-stone-500">3 December 2026</p>
-              <h3 className="font-display text-2xl font-bold text-[#141413]">
-                Team Sports Day 2 Courts & Grounds
-              </h3>
-              <p className="text-sm text-stone-600">
-                Hosting Kho-Kho and Boys’ & Girls’ Badminton (Singles & Doubles).
-              </p>
-              <p className="text-sm font-semibold text-[#141413] pt-2">
-                Venue Status: To be announced
-              </p>
-            </section>
+                  <section className="bg-white border border-stone-200 rounded-xl p-6 space-y-2">
+                    <p className="text-xs font-mono text-stone-500">
+                      3 December 2026 ·{' '}
+                      {day2?.startTime ?? 'Start time: To be announced'}
+                    </p>
+                    <h3 className="font-display text-2xl font-bold text-[#141413]">
+                      Team Sports Day 2 Courts & Grounds
+                    </h3>
+                    <p className="text-sm text-stone-600">
+                      Hosting Kho-Kho and Boys’ & Girls’ Badminton (Singles &
+                      Doubles).
+                    </p>
+                    <p className="text-sm font-semibold text-[#141413] pt-2">
+                      Venue:{' '}
+                      {day2?.venueId
+                        ? getVenueName(day2.venueId)
+                        : 'To be announced'}
+                    </p>
+                    {day2?.venueStatus && (
+                      <p className="text-xs text-stone-500">
+                        Status: {day2.venueStatus}
+                      </p>
+                    )}
+                  </section>
+                </>
+              );
+            })()}
           </div>
         </div>
       )}

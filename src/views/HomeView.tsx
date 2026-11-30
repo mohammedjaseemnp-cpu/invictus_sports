@@ -1,8 +1,9 @@
-import { ArrowRight, Calendar, MapPin, Trophy } from 'lucide-react';
+import { ArrowRight, Calendar, MapPin, Palette, RotateCcw, Trophy, Users } from 'lucide-react';
 import { resolveBracketFixtures } from '../domain/bracketEngine';
 import { resolveEventTimeWindow } from '../domain/countdownUtils';
+import { getHouseThemePalette } from '../domain/houseThemeEngine';
 import { formatPoints } from '../domain/scoringEngine';
-import type { PublicBootstrapPayload, SportEvent } from '../domain/types';
+import type { HouseId, PublicBootstrapPayload, SportEvent } from '../domain/types';
 import { CountdownTimerCard } from '../components/CountdownTimerCard';
 import { HouseCrest } from '../components/HouseCrest';
 import type { NavTab } from '../components/LayoutHeader';
@@ -11,6 +12,10 @@ interface HomeViewProps {
   data: PublicBootstrapPayload;
   onNavigate: (tab: NavTab) => void;
   onSelectEvent: (event: SportEvent) => void;
+  activeThemeHouseId?: HouseId | null;
+  onSelectHouse?: (houseId: HouseId) => void;
+  onResetHouseTheme?: () => void;
+  onRefresh?: () => Promise<void>;
 }
 
 function getEventCountdownLabel(
@@ -41,7 +46,17 @@ function getEventCountdownLabel(
   };
 }
 
-export function HomeView({ data, onNavigate, onSelectEvent }: HomeViewProps) {
+export function HomeView({
+  data,
+  onNavigate,
+  onSelectEvent,
+  activeThemeHouseId,
+  onSelectHouse,
+  onResetHouseTheme,
+}: HomeViewProps) {
+  const activeHouseTheme = activeThemeHouseId
+    ? getHouseThemePalette(activeThemeHouseId)
+    : null;
   const eventWindow = resolveEventTimeWindow(data.settings, data.schedule);
   const countdown = getEventCountdownLabel(
     eventWindow.startAtMs,
@@ -84,7 +99,12 @@ export function HomeView({ data, onNavigate, onSelectEvent }: HomeViewProps) {
   return (
     <div className="space-y-16 pb-20">
       {/* 1. Institutional Athletic Hero */}
-      <section className="border-b border-stone-200 bg-white">
+      <section
+        className="border-b transition-colors duration-500 bg-white"
+        style={{
+          borderColor: activeHouseTheme ? activeHouseTheme.borderHex : '#e7e5e4',
+        }}
+      >
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
             {/* Primary Focal Anchor */}
@@ -113,7 +133,15 @@ export function HomeView({ data, onNavigate, onSelectEvent }: HomeViewProps) {
                 <button
                   type="button"
                   onClick={() => onNavigate('events')}
-                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold rounded-md bg-[#1B2A4A] text-white hover:bg-[#14203A] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold rounded-md transition-colors duration-300 cursor-pointer"
+                  style={{
+                    backgroundColor: activeHouseTheme
+                      ? activeHouseTheme.primaryHex
+                      : '#1B2A4A',
+                    color: activeHouseTheme
+                      ? activeHouseTheme.accentTextHex
+                      : '#FFFFFF',
+                  }}
                 >
                   Explore Events & Brackets
                   <ArrowRight className="w-4 h-4" />
@@ -134,7 +162,17 @@ export function HomeView({ data, onNavigate, onSelectEvent }: HomeViewProps) {
             </div>
 
             {/* Championship Status & Four Houses Quick Board */}
-            <div className="lg:col-span-5 flex flex-col justify-between bg-[#F8F7F4] border border-stone-200 rounded-xl p-6">
+            <div
+              className="lg:col-span-5 flex flex-col justify-between border rounded-xl p-6 transition-colors duration-500"
+              style={{
+                backgroundColor: activeHouseTheme
+                  ? activeHouseTheme.cardTintHex
+                  : '#F8F7F4',
+                borderColor: activeHouseTheme
+                  ? activeHouseTheme.borderHex
+                  : '#e7e5e4',
+              }}
+            >
               <div className="space-y-4">
                 <div className="flex items-baseline justify-between gap-4 border-b border-stone-200 pb-4">
                   <div>
@@ -166,10 +204,18 @@ export function HomeView({ data, onNavigate, onSelectEvent }: HomeViewProps) {
                   </div>
                   {data.standings.championshipTable.map((row) => {
                     const house = data.houses.find((h) => h.id === row.houseId)!;
+                    const isSelectedHouse = activeThemeHouseId === house.id;
                     return (
-                      <div
+                      <button
                         key={row.houseId}
-                        className="flex items-center justify-between py-2 px-3 bg-white border border-stone-200/80 rounded-lg"
+                        type="button"
+                        onClick={() => onSelectHouse?.(house.id)}
+                        className="w-full text-left flex items-center justify-between py-2 px-3 bg-white border rounded-lg transition-all hover:shadow-xs cursor-pointer"
+                        style={{
+                          borderColor: isSelectedHouse
+                            ? getHouseThemePalette(house.id).primaryHex
+                            : 'rgba(231, 229, 228, 0.8)',
+                        }}
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <span className="font-mono tabular-nums text-xs text-stone-500 w-5">
@@ -196,7 +242,7 @@ export function HomeView({ data, onNavigate, onSelectEvent }: HomeViewProps) {
                             G {row.gold} · S {row.silver} · B {row.bronze}
                           </p>
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -219,7 +265,21 @@ export function HomeView({ data, onNavigate, onSelectEvent }: HomeViewProps) {
                 2–3 Dec 2026
               </p>
               <p className="text-xs text-stone-600 mt-0.5">
-                Venues: To be announced
+                {(() => {
+                  const d1 = data.schedule.find((d) => d.id === 'day-1');
+                  const d2 = data.schedule.find((d) => d.id === 'day-2');
+                  const resolveDayVenue = (vId?: string | null) => {
+                    if (!vId) return null;
+                    const v = data.venues.find((item) => item.id === vId);
+                    return v ? v.name : vId;
+                  };
+                  const v1 = resolveDayVenue(d1?.venueId);
+                  const v2 = resolveDayVenue(d2?.venueId);
+                  if (v1 && v2) return v1 === v2 ? v1 : `${v1} · ${v2}`;
+                  if (v1) return `Day 1: ${v1} · Day 2: TBA`;
+                  if (v2) return `Day 1: TBA · Day 2: ${v2}`;
+                  return 'Venues: To be announced';
+                })()}
               </p>
             </div>
             <div>
@@ -260,19 +320,34 @@ export function HomeView({ data, onNavigate, onSelectEvent }: HomeViewProps) {
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
           <div>
             <p className="text-xs font-medium text-stone-500">
-              Competing Houses
+              Competing Houses · Click any house card to view full roster, participant counts & transform website theme
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#141413] mt-1">
               Four Official House Identities
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('standings')}
-            className="text-sm font-medium text-[#1B2A4A] hover:underline cursor-pointer"
-          >
-            Full standings & house rosters →
-          </button>
+          <div className="flex flex-wrap items-center gap-4">
+            {activeHouseTheme && onResetHouseTheme && (
+              <button
+                type="button"
+                onClick={onResetHouseTheme}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-stone-300 bg-white text-[#141413] hover:bg-stone-100 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset Default Theme
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onNavigate('standings')}
+              className="text-sm font-medium hover:underline cursor-pointer"
+              style={{
+                color: activeHouseTheme ? activeHouseTheme.primaryHex : '#1B2A4A',
+              }}
+            >
+              Full standings & house rosters →
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -280,18 +355,56 @@ export function HomeView({ data, onNavigate, onSelectEvent }: HomeViewProps) {
             const standing = data.standings.championshipTable.find(
               (s) => s.houseId === house.id,
             )!;
+            const houseEntries = data.entries.filter(
+              (e) => e.houseId === house.id,
+            );
+            const boysCount = houseEntries.filter(
+              (e) => e.genderCategory === 'Boys',
+            ).length;
+            const girlsCount = houseEntries.filter(
+              (e) => e.genderCategory === 'Girls',
+            ).length;
+            const enteredEventsCount = new Set(
+              houseEntries.flatMap((e) => e.eventIds),
+            ).size;
+            const palette = getHouseThemePalette(house.id);
+            const isSelected = activeThemeHouseId === house.id;
+
             return (
-              <article
+              <button
                 key={house.id}
-                className="bg-white border border-stone-200 rounded-xl p-5 flex flex-col justify-between gap-5"
+                type="button"
+                data-testid={`house-identity-card-${house.id}`}
+                onClick={() => onSelectHouse?.(house.id)}
+                className="text-left group bg-white border rounded-xl p-5 flex flex-col justify-between gap-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg cursor-pointer relative overflow-hidden"
+                style={{
+                  backgroundColor: isSelected ? palette.cardTintHex : '#FFFFFF',
+                  borderColor: isSelected ? palette.primaryHex : '#e7e5e4',
+                  boxShadow: isSelected
+                    ? `0 0 0 2px ${palette.primaryHex}`
+                    : undefined,
+                }}
               >
-                <div className="flex items-start gap-4">
+                {/* Top Accent Strip */}
+                <div
+                  className="absolute top-0 left-0 right-0 h-1.5 transition-all duration-300"
+                  style={{ backgroundColor: house.brandHex }}
+                />
+
+                <div className="flex items-start gap-4 pt-1">
                   <HouseCrest house={house} size="lg" />
-                  <div>
-                    <p className="text-xs text-stone-500">
-                      {house.group} · {house.colourName}
-                    </p>
-                    <h3 className="font-display text-2xl font-bold text-[#141413] mt-0.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-stone-500">
+                        {house.group} · {house.colourName}
+                      </p>
+                      <span className="font-mono text-xs font-bold text-stone-600">
+                        {standing.isJointRank
+                          ? `=${standing.rank}`
+                          : `#${standing.rank}`}
+                      </span>
+                    </div>
+                    <h3 className="font-display text-2xl font-bold text-[#141413] mt-0.5 group-hover:underline">
                       {house.name}
                     </h3>
                     <div className="mt-2 flex items-center gap-2 text-xs text-stone-600">
@@ -300,12 +413,45 @@ export function HomeView({ data, onNavigate, onSelectEvent }: HomeViewProps) {
                         style={{ backgroundColor: house.brandHex }}
                         aria-hidden="true"
                       />
-                      <span>Official House Colour</span>
+                      <span>
+                        {isSelected
+                          ? 'Active Theme · Click for Details'
+                          : 'Click for Details & Theme'}
+                      </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-stone-200 grid grid-cols-2 gap-3 text-sm">
+                {/* Participant & Event Count Summary */}
+                <div
+                  className="p-3 rounded-lg border text-xs space-y-1.5 transition-colors duration-300"
+                  style={{
+                    backgroundColor: palette.cardTintHex,
+                    borderColor: palette.borderHex,
+                  }}
+                >
+                  <div className="flex items-center justify-between font-semibold text-[#141413]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-stone-600" />
+                      Participants
+                    </span>
+                    <span className="font-mono">
+                      {houseEntries.length} Student
+                      {houseEntries.length === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-stone-600 font-mono">
+                    <span>
+                      Boys: {boysCount} · Girls: {girlsCount}
+                    </span>
+                    <span>
+                      {enteredEventsCount} Event
+                      {enteredEventsCount === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-stone-200 grid grid-cols-2 gap-3 text-sm">
                   <div>
                     <p className="text-xs text-stone-500">Approved Points</p>
                     <p className="font-mono tabular-nums text-xl font-semibold text-[#141413] mt-0.5">
@@ -319,7 +465,17 @@ export function HomeView({ data, onNavigate, onSelectEvent }: HomeViewProps) {
                     </p>
                   </div>
                 </div>
-              </article>
+
+                <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-xs font-semibold"
+                  style={{ color: palette.primaryHex }}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <Palette className="w-3.5 h-3.5" />
+                    {isSelected ? 'House Theme Active' : `Explore ${house.name}`}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                </div>
+              </button>
             );
           })}
         </div>
@@ -333,7 +489,13 @@ export function HomeView({ data, onNavigate, onSelectEvent }: HomeViewProps) {
             <div className="flex items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-medium text-stone-500">
-                  Day 1 · 2 December 2026 · Venue To Be Announced
+                  Day 1 · 2 December 2026 ·{' '}
+                  {(() => {
+                    const d1 = data.schedule.find((d) => d.id === 'day-1');
+                    if (!d1?.venueId) return 'Venue To Be Announced';
+                    const v = data.venues.find((item) => item.id === d1.venueId);
+                    return v ? v.name : d1.venueId;
+                  })()}
                 </p>
                 <h2 className="font-display text-3xl font-bold text-[#141413] mt-1">
                   Confirmed Knockout Semifinals
@@ -482,7 +644,13 @@ export function HomeView({ data, onNavigate, onSelectEvent }: HomeViewProps) {
                   </div>
                   <div className="flex items-center gap-2">
                     <MapPin className="w-3.5 h-3.5 text-stone-400" />
-                    <span>{venue ? venue.name : 'Venue: To be announced'}</span>
+                    <span>
+                      {venue
+                        ? venue.name
+                        : ev.venueId
+                          ? ev.venueId
+                          : 'Venue: To be announced'}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Trophy className="w-3.5 h-3.5 text-stone-400" />
