@@ -721,7 +721,7 @@ export function StaffOperationsDesk({
                       <button
                         type="button"
                         onClick={() => startEditScheduleDay(day)}
-                        className="self-start px-3 py-1.5 text-xs font-semibold rounded border border-stone-300 bg-white text-[#141413] hover:bg-stone-100 cursor-pointer"
+                        className="self-start px-3.5 py-2 text-xs font-bold rounded-md border border-[#141413] bg-[#141413] text-white hover:bg-[#1B2A4A] hover:border-[#1B2A4A] shadow-xs cursor-pointer transition-colors"
                       >
                         Edit Day Time & Venue
                       </button>
@@ -968,7 +968,7 @@ export function StaffOperationsDesk({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EFECE6] rounded-md">
+              <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#E2DDD4] border border-stone-300 rounded-lg">
                 {(
                   [
                     { id: 'All', label: 'All 25 Events' },
@@ -981,10 +981,10 @@ export function StaffOperationsDesk({
                     key={tab.id}
                     type="button"
                     onClick={() => setScheduleDateFilter(tab.id)}
-                    className={`px-2.5 py-1.5 text-xs font-medium rounded cursor-pointer ${
+                    className={`px-3 py-1.5 text-xs font-bold rounded-md cursor-pointer transition-colors ${
                       scheduleDateFilter === tab.id
-                        ? 'bg-white text-[#141413] shadow-xs'
-                        : 'text-stone-600 hover:text-[#141413]'
+                        ? 'bg-[#141413] text-white shadow-xs'
+                        : 'bg-white/80 text-[#141413] border border-stone-400 hover:bg-[#1B2A4A] hover:text-white'
                     }`}
                   >
                     {tab.label}
@@ -1063,30 +1063,46 @@ export function StaffOperationsDesk({
                                   ? setEditingEventId(null)
                                   : startEditEventSchedule(ev)
                               }
-                              className="px-2.5 py-1 text-xs font-semibold rounded border border-[#1B2A4A] text-[#1B2A4A] hover:bg-[#1B2A4A] hover:text-white cursor-pointer"
+                              className={`px-3 py-1.5 text-xs font-bold rounded-md border shadow-xs transition-colors cursor-pointer ${
+                                isEditingEv
+                                  ? 'bg-amber-900 text-white border-amber-950 hover:bg-amber-950'
+                                  : 'bg-[#141413] text-white border-[#141413] hover:bg-[#1B2A4A] hover:border-[#1B2A4A]'
+                              }`}
                             >
                               {isEditingEv ? 'Close Editor' : 'Edit Time & Venue'}
                             </button>
 
                             {(
                               ['scheduled', 'live', 'completed', 'canceled'] as const
-                            ).map((st) => (
-                              <button
-                                key={st}
-                                type="button"
-                                disabled={busy || ev.status === st}
-                                onClick={() =>
-                                  void handleEventStatusChange(ev.event_id, st)
-                                }
-                                className={`px-2 py-1 text-xs rounded border capitalize cursor-pointer disabled:opacity-40 ${
-                                  ev.status === st
-                                    ? 'bg-[#1B2A4A] text-white border-[#1B2A4A]'
-                                    : 'border-stone-300 text-stone-700 hover:bg-stone-100'
-                                }`}
-                              >
-                                {st}
-                              </button>
-                            ))}
+                            ).map((st) => {
+                              const isCurrent = ev.status === st;
+                              const activeStyle =
+                                st === 'live'
+                                  ? 'bg-red-700 text-white border-red-900 ring-2 ring-red-700/25'
+                                  : st === 'completed'
+                                    ? 'bg-emerald-800 text-white border-emerald-950 ring-2 ring-emerald-800/25'
+                                    : st === 'canceled'
+                                      ? 'bg-stone-800 text-white border-stone-950 ring-2 ring-stone-800/25'
+                                      : 'bg-[#1B2A4A] text-white border-[#141413] ring-2 ring-[#1B2A4A]/25';
+
+                              return (
+                                <button
+                                  key={st}
+                                  type="button"
+                                  disabled={busy || isCurrent}
+                                  onClick={() =>
+                                    void handleEventStatusChange(ev.event_id, st)
+                                  }
+                                  className={`px-2.5 py-1.5 text-xs font-bold rounded-md border capitalize transition-colors ${
+                                    isCurrent
+                                      ? `${activeStyle} shadow-xs cursor-default`
+                                      : 'bg-[#E5E0D8] text-[#141413] border-stone-500 hover:bg-[#1B2A4A] hover:text-white hover:border-[#1B2A4A] cursor-pointer shadow-2xs'
+                                  } ${busy ? 'opacity-60' : ''}`}
+                                >
+                                  {st}
+                                </button>
+                              );
+                            })}
                           </div>
 
                           {isEditingEv && (

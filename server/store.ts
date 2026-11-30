@@ -34,11 +34,17 @@ import type {
   StaffRole,
   Venue,
 } from '../src/domain/types';
-import type { RoleCredentialMap } from './auth';
+import { hashPasscode, type RoleCredentialMap } from './auth';
 import {
   hydrateOrSeedSupabase,
   syncDatabaseToSupabase,
 } from './supabaseSync';
+
+export const DEFAULT_ROLE_PASSCODES: Record<StaffRole, string> = {
+  admin: 'INVICTUS-ADMIN-2026',
+  organiser: 'INVICTUS-ORG-2026',
+  judge: 'INVICTUS-JUDGE-2026',
+};
 
 export interface PersistentDatabase {
   settings: EditionSettings;
@@ -57,6 +63,7 @@ export interface PersistentDatabase {
   scoringConfig: ScoringSchemeConfig;
   auditLog: AuditLogEntry[];
   roleCredentials: RoleCredentialMap;
+  rolePasscodes?: Partial<Record<StaffRole, string>>;
 }
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -78,6 +85,14 @@ export function resolveSafeUploadPath(filename: string): string | null {
     return null;
   }
   return resolved;
+}
+
+function createDefaultRoleCredentials(): RoleCredentialMap {
+  return {
+    admin: hashPasscode(DEFAULT_ROLE_PASSCODES.admin),
+    organiser: hashPasscode(DEFAULT_ROLE_PASSCODES.organiser),
+    judge: hashPasscode(DEFAULT_ROLE_PASSCODES.judge),
+  };
 }
 
 function cloneSeed(): PersistentDatabase {
@@ -109,7 +124,8 @@ function cloneSeed(): PersistentDatabase {
           'Initialized Invictus 2.0 store from Official Resource Kit v1.0.0 and Confirmed Points Scheme v2.0.',
       },
     ],
-    roleCredentials: {},
+    roleCredentials: createDefaultRoleCredentials(),
+    rolePasscodes: { ...DEFAULT_ROLE_PASSCODES },
   };
 }
 
@@ -125,10 +141,23 @@ class DataStore {
 
   private mergeRemoteSnapshot(remote: Partial<PersistentDatabase>): void {
     const defaults = cloneSeed();
-    const preservedCredentials = {
-      ...(remote.roleCredentials ?? {}),
-      ...this.db.roleCredentials,
-    };
+    const hasCustomPasscodes = Boolean(
+      this.db.rolePasscodes?.admin || remote.rolePasscodes?.admin,
+    );
+    const preservedCredentials = hasCustomPasscodes
+      ? {
+          ...defaults.roleCredentials,
+          ...(remote.roleCredentials ?? {}),
+          ...this.db.roleCredentials,
+        }
+      : defaults.roleCredentials;
+    const preservedPasscodes = hasCustomPasscodes
+      ? {
+          ...DEFAULT_ROLE_PASSCODES,
+          ...(remote.rolePasscodes ?? {}),
+          ...(this.db.rolePasscodes ?? {}),
+        }
+      : { ...DEFAULT_ROLE_PASSCODES };
     this.db = {
       ...defaults,
       ...this.db,
@@ -143,9 +172,10 @@ class DataStore {
         this.db.archiveEditions ??
         defaults.archiveEditions,
       roleCredentials: preservedCredentials,
+      rolePasscodes: preservedPasscodes,
       auditLog: remote.auditLog ?? this.db.auditLog ?? defaults.auditLog,
     };
-    this.saveLocalOnly(this.db);
+    this.save(this.db);
   }
 
   private load(): PersistentDatabase {
@@ -158,7 +188,8 @@ class DataStore {
         const raw = fs.readFileSync(STORE_FILE, 'utf8');
         const parsed = JSON.parse(raw) as Partial<PersistentDatabase>;
         const defaults = cloneSeed();
-        return {
+        const hasPasscodes = Boolean(parsed.rolePasscodes?.admin);
+        const loaded: PersistentDatabase = {
           ...defaults,
           ...parsed,
           settings: {
@@ -166,9 +197,18 @@ class DataStore {
             ...(parsed.settings ?? {}),
           },
           archiveEditions: parsed.archiveEditions ?? defaults.archiveEditions,
-          roleCredentials: parsed.roleCredentials ?? {},
+          roleCredentials: hasPasscodes
+            ? { ...defaults.roleCredentials, ...(parsed.roleCredentials ?? {}) }
+            : defaults.roleCredentials,
+          rolePasscodes: hasPasscodes
+            ? { ...DEFAULT_ROLE_PASSCODES, ...(parsed.rolePasscodes ?? {}) }
+            : { ...DEFAULT_ROLE_PASSCODES },
           auditLog: parsed.auditLog ?? defaults.auditLog,
         };
+        if (!hasPasscodes) {
+          this.saveLocalOnly(loaded);
+        }
+        return loaded;
       }
     } catch (err) {
       console.error('Failed to read store.json; initializing fresh seed:', err);

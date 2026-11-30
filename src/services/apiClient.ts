@@ -204,6 +204,25 @@ export const apiClient = {
     );
   },
 
+  updateRolePasscodes(
+    token: string,
+    payload: {
+      adminPasscode?: string;
+      organiserPasscode?: string;
+      judgePasscode?: string;
+    },
+  ): Promise<{ ok: boolean; updatedRoles: string[] } & AuthConfigStatus> {
+    return withFallback(
+      () =>
+        apiRequest('/api/auth/passcodes', {
+          method: 'PATCH',
+          token,
+          body: payload,
+        }),
+      () => supabaseClientFallback.updateRolePasscodes(token, payload),
+    );
+  },
+
   login(payload: {
     role: StaffRole;
     passcode: string;

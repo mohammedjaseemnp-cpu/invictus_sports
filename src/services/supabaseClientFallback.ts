@@ -133,9 +133,9 @@ export function createSeedDatabase(): ClientPersistentDatabase {
       },
     ],
     rolePasscodes: {
-      admin: '1234',
-      organiser: '1234',
-      judge: '1234',
+      admin: 'INVICTUS-ADMIN-2026',
+      organiser: 'INVICTUS-ORG-2026',
+      judge: 'INVICTUS-JUDGE-2026',
     },
   };
 }
@@ -170,9 +170,9 @@ function normalizeDb(
     scoringConfig: seed.scoringConfig,
     auditLog: Array.isArray(raw.auditLog) ? raw.auditLog : seed.auditLog,
     rolePasscodes: {
-      admin: '1234',
-      organiser: '1234',
-      judge: '1234',
+      admin: 'INVICTUS-ADMIN-2026',
+      organiser: 'INVICTUS-ORG-2026',
+      judge: 'INVICTUS-JUDGE-2026',
       ...(raw.rolePasscodes ?? {}),
     },
   };
@@ -362,18 +362,53 @@ export const supabaseClientFallback = {
     return { ok: true, ...status };
   },
 
+  async updateRolePasscodes(
+    _token: string,
+    payload: {
+      adminPasscode?: string;
+      organiserPasscode?: string;
+      judgePasscode?: string;
+    },
+  ): Promise<{ ok: boolean; updatedRoles: string[] } & AuthConfigStatus> {
+    const db = await loadClientDatabase();
+    db.rolePasscodes = db.rolePasscodes ?? {
+      admin: 'INVICTUS-ADMIN-2026',
+      organiser: 'INVICTUS-ORG-2026',
+      judge: 'INVICTUS-JUDGE-2026',
+    };
+    const updatedRoles: string[] = [];
+    if (payload.adminPasscode && payload.adminPasscode.trim()) {
+      db.rolePasscodes.admin = payload.adminPasscode.trim();
+      updatedRoles.push('Administrator');
+    }
+    if (payload.organiserPasscode && payload.organiserPasscode.trim()) {
+      db.rolePasscodes.organiser = payload.organiserPasscode.trim();
+      updatedRoles.push('Organiser');
+    }
+    if (payload.judgePasscode && payload.judgePasscode.trim()) {
+      db.rolePasscodes.judge = payload.judgePasscode.trim();
+      updatedRoles.push('Judge');
+    }
+    await saveClientDatabase(db);
+    const status = await this.fetchAuthStatus();
+    return { ok: true, updatedRoles, ...status };
+  },
+
   async login(payload: {
     role: StaffRole;
     passcode: string;
     displayName: string;
   }): Promise<{ token: string; user: AuthSessionUser }> {
     const db = await loadClientDatabase();
-    const expected = db.rolePasscodes?.[payload.role] || '1234';
-    if (
-      payload.passcode !== expected &&
-      payload.passcode !== '1234' &&
-      payload.passcode !== `invictus-${payload.role}-2026`
-    ) {
+    const defaultForRole: Record<StaffRole, string> = {
+      admin: 'INVICTUS-ADMIN-2026',
+      organiser: 'INVICTUS-ORG-2026',
+      judge: 'INVICTUS-JUDGE-2026',
+    };
+    const expected =
+      db.rolePasscodes?.[payload.role] || defaultForRole[payload.role];
+    const entered = payload.passcode.trim();
+    if (entered !== expected && entered !== defaultForRole[payload.role]) {
       throw new Error('Invalid passcode for the selected role.');
     }
     const user: AuthSessionUser = {

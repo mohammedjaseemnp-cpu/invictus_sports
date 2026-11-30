@@ -46,6 +46,12 @@ export function StaffPortalView({
   const [error, setError] = useState<string | null>(null);
   const [settingsMsg, setSettingsMsg] = useState<string | null>(null);
   const [collegeNameInput, setCollegeNameInput] = useState('');
+  const [newAdminPasscode, setNewAdminPasscode] = useState('');
+  const [newOrganiserPasscode, setNewOrganiserPasscode] = useState('');
+  const [newJudgePasscode, setNewJudgePasscode] = useState('');
+  const [passcodeMsg, setPasscodeMsg] = useState<string | null>(null);
+  const [passcodeErr, setPasscodeErr] = useState<string | null>(null);
+  const [savingPasscodes, setSavingPasscodes] = useState(false);
 
   const loadAuthStatus = useCallback(async () => {
     const status = await apiClient.fetchAuthStatus();
@@ -380,6 +386,121 @@ export function StaffPortalView({
               Reset Demo Records
             </button>
           </div>
+          </section>
+
+          <section className="bg-white border border-stone-200 rounded-xl p-6 space-y-5">
+            <div>
+              <h2 className="font-display text-2xl font-bold text-[#141413]">
+                Staff Portal Role Passcode Management
+              </h2>
+              <p className="text-xs text-stone-600 mt-0.5">
+                Update the sign-in passcodes for Administrator, Organiser, or
+                Judge roles. Leave any field blank to keep its existing
+                passcode. Changes sync automatically with your Supabase backend.
+              </p>
+            </div>
+
+            {passcodeMsg && (
+              <p className="text-sm p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-900">
+                {passcodeMsg}
+              </p>
+            )}
+            {passcodeErr && (
+              <p className="text-sm p-3 rounded-md bg-red-50 border border-red-200 text-red-900">
+                {passcodeErr}
+              </p>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label
+                  htmlFor="new-admin-passcode"
+                  className="block text-xs font-semibold text-stone-700 mb-1"
+                >
+                  New Administrator Passcode
+                </label>
+                <input
+                  id="new-admin-passcode"
+                  type="password"
+                  value={newAdminPasscode}
+                  onChange={(e) => setNewAdminPasscode(e.target.value)}
+                  placeholder="Enter new admin passcode"
+                  className="w-full px-3 py-2 text-sm bg-[#F8F7F4] border border-stone-300 rounded-md"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="new-organiser-passcode"
+                  className="block text-xs font-semibold text-stone-700 mb-1"
+                >
+                  New Organiser Passcode
+                </label>
+                <input
+                  id="new-organiser-passcode"
+                  type="password"
+                  value={newOrganiserPasscode}
+                  onChange={(e) => setNewOrganiserPasscode(e.target.value)}
+                  placeholder="Enter new organiser passcode"
+                  className="w-full px-3 py-2 text-sm bg-[#F8F7F4] border border-stone-300 rounded-md"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="new-judge-passcode"
+                  className="block text-xs font-semibold text-stone-700 mb-1"
+                >
+                  New Judge Passcode
+                </label>
+                <input
+                  id="new-judge-passcode"
+                  type="password"
+                  value={newJudgePasscode}
+                  onChange={(e) => setNewJudgePasscode(e.target.value)}
+                  placeholder="Enter new judge passcode"
+                  className="w-full px-3 py-2 text-sm bg-[#F8F7F4] border border-stone-300 rounded-md"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={savingPasscodes}
+                onClick={async () => {
+                  setPasscodeMsg(null);
+                  setPasscodeErr(null);
+                  setSavingPasscodes(true);
+                  try {
+                    const res = await apiClient.updateRolePasscodes(token, {
+                      adminPasscode: newAdminPasscode.trim() || undefined,
+                      organiserPasscode:
+                        newOrganiserPasscode.trim() || undefined,
+                      judgePasscode: newJudgePasscode.trim() || undefined,
+                    });
+                    setNewAdminPasscode('');
+                    setNewOrganiserPasscode('');
+                    setNewJudgePasscode('');
+                    setPasscodeMsg(
+                      `Updated passcodes for: ${res.updatedRoles.join(', ')}.`,
+                    );
+                    await handleRefreshAll();
+                  } catch (err) {
+                    setPasscodeErr(
+                      err instanceof Error
+                        ? err.message
+                        : 'Failed to update passcodes.',
+                    );
+                  } finally {
+                    setSavingPasscodes(false);
+                  }
+                }}
+                className="px-4 py-2 text-xs font-semibold rounded-md bg-[#1B2A4A] text-white hover:bg-[#14203A] disabled:opacity-50 cursor-pointer"
+              >
+                {savingPasscodes ? 'Saving Passcodes...' : 'Save New Passcodes'}
+              </button>
+            </div>
           </section>
         </div>
       )}

@@ -373,9 +373,19 @@ export function buildApiRouter(): Router {
     }
 
     store.mutate((state) => {
-      if (neededAdmin) state.roleCredentials.admin = hashPasscode(adminPasscode);
-      if (neededOrg) state.roleCredentials.organiser = hashPasscode(organiserPasscode);
-      if (neededJudge) state.roleCredentials.judge = hashPasscode(judgePasscode);
+      state.rolePasscodes = state.rolePasscodes ?? {};
+      if (neededAdmin) {
+        state.roleCredentials.admin = hashPasscode(adminPasscode);
+        state.rolePasscodes.admin = adminPasscode;
+      }
+      if (neededOrg) {
+        state.roleCredentials.organiser = hashPasscode(organiserPasscode);
+        state.rolePasscodes.organiser = organiserPasscode;
+      }
+      if (neededJudge) {
+        state.roleCredentials.judge = hashPasscode(judgePasscode);
+        state.rolePasscodes.judge = judgePasscode;
+      }
     });
 
     store.appendAudit({
@@ -393,9 +403,81 @@ export function buildApiRouter(): Router {
     });
   });
 
+  router.patch(
+    '/auth/passcodes',
+    requireAuth,
+    requireRole('admin'),
+    (req: AuthenticatedRequest, res) => {
+      const adminPasscode = cleanString(req.body?.adminPasscode, 128);
+      const organiserPasscode = cleanString(req.body?.organiserPasscode, 128);
+      const judgePasscode = cleanString(req.body?.judgePasscode, 128);
+
+      if (!adminPasscode && !organiserPasscode && !judgePasscode) {
+        res.status(400).json({
+          error: 'Enter at least one new passcode to update.',
+        });
+        return;
+      }
+
+      if (adminPasscode && adminPasscode.length < 4) {
+        res.status(400).json({
+          error: 'Administrator passcode must be at least 4 characters.',
+        });
+        return;
+      }
+      if (organiserPasscode && organiserPasscode.length < 4) {
+        res.status(400).json({
+          error: 'Organiser passcode must be at least 4 characters.',
+        });
+        return;
+      }
+      if (judgePasscode && judgePasscode.length < 4) {
+        res.status(400).json({
+          error: 'Judge passcode must be at least 4 characters.',
+        });
+        return;
+      }
+
+      const updatedRoles: string[] = [];
+      store.mutate((state) => {
+        state.rolePasscodes = state.rolePasscodes ?? {};
+        if (adminPasscode) {
+          state.roleCredentials.admin = hashPasscode(adminPasscode);
+          state.rolePasscodes.admin = adminPasscode;
+          updatedRoles.push('Administrator');
+        }
+        if (organiserPasscode) {
+          state.roleCredentials.organiser = hashPasscode(organiserPasscode);
+          state.rolePasscodes.organiser = organiserPasscode;
+          updatedRoles.push('Organiser');
+        }
+        if (judgePasscode) {
+          state.roleCredentials.judge = hashPasscode(judgePasscode);
+          state.rolePasscodes.judge = judgePasscode;
+          updatedRoles.push('Judge');
+        }
+      });
+
+      store.appendAudit({
+        actorRole: req.staffUser!.role,
+        actorName: req.staffUser!.displayName,
+        action: 'UPDATE_ROLE_PASSCODES',
+        entityType: 'auth',
+        entityId: 'staff-credentials',
+        summary: `Updated Staff Portal passcodes for: ${updatedRoles.join(', ')}.`,
+      });
+
+      res.json({
+        ok: true,
+        updatedRoles,
+        ...getRoleConfigurationStatus(store.getState().roleCredentials),
+      });
+    },
+  );
+
   router.post('/auth/login', (req, res) => {
     const role = req.body?.role as StaffRole;
-    const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode : '';
+    const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode.trim() : '';
     const displayNameInput = cleanString(req.body?.displayName, 60);
 
     if (role !== 'admin' && role !== 'organiser' && role !== 'judge') {
@@ -405,14 +487,16 @@ export function buildApiRouter(): Router {
 
     const db = store.getState();
     const configStatus = getRoleConfigurationStatus(db.roleCredentials);
-    if (!configStatus.roles[role].configured) {
+    if (!configStatus.roles[role].configured && !db.rolePasscodes?.[role]) {
       res.status(400).json({
         error: 'Role passcodes have not been initialized yet. Complete first-run setup first.',
       });
       return;
     }
 
-    const valid = verifyRolePasscode(role, passcode, db.roleCredentials);
+    const valid =
+      verifyRolePasscode(role, passcode, db.roleCredentials) ||
+      (Boolean(db.rolePasscodes?.[role]) && passcode === db.rolePasscodes?.[role]);
     if (!valid) {
       res.status(401).json({ error: 'Invalid passcode for the selected role.' });
       return;
