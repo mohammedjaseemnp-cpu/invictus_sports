@@ -642,6 +642,10 @@ export const apiClient = {
       isDemo?: boolean;
       publishNow?: boolean;
       imageDataUrl?: string;
+      studentName?: string;
+      achievementBadge?: string;
+      eventName?: string;
+      featuredInSlideshow?: boolean;
     },
   ): Promise<MediaStory> {
     return withFallback(
@@ -661,6 +665,10 @@ export const apiClient = {
     payload: {
       status?: MediaStory['status'];
       consentVerified?: boolean;
+      featuredInSlideshow?: boolean;
+      studentName?: string | null;
+      achievementBadge?: string | null;
+      eventName?: string | null;
     },
   ): Promise<MediaStory> {
     return withFallback(

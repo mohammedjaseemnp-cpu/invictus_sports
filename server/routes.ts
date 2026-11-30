@@ -1778,7 +1778,7 @@ export function buildApiRouter(): Router {
             validated.buffer,
             validated.mimeType,
           );
-          imageUrl = supabasePublicUrl ?? `/api/uploads/${filename}`;
+          imageUrl = supabasePublicUrl ?? imageDataUrl;
         } catch (err) {
           res.status(400).json({
             error:
@@ -1789,6 +1789,14 @@ export function buildApiRouter(): Router {
           return;
         }
       }
+
+      const studentName = cleanString(req.body?.studentName, 100) || null;
+      const achievementBadge = cleanString(req.body?.achievementBadge, 80) || null;
+      const eventName = cleanString(req.body?.eventName, 120) || null;
+      const featuredInSlideshow =
+        typeof req.body?.featuredInSlideshow === 'boolean'
+          ? req.body.featuredInSlideshow
+          : true;
 
       const now = new Date().toISOString();
       const record: MediaStory = {
@@ -1808,6 +1816,10 @@ export function buildApiRouter(): Router {
         publishedAt: initialStatus === 'published' ? now : null,
         uploadedByRole: user.role,
         uploadedAt: now,
+        studentName,
+        achievementBadge,
+        eventName,
+        featuredInSlideshow,
       };
 
       store.mutate((state) => {
@@ -1820,7 +1832,7 @@ export function buildApiRouter(): Router {
         action: imageUrl ? 'UPLOAD_MEDIA_PHOTO' : 'CREATE_MEDIA_STORY',
         entityType: 'media',
         entityId: record.id,
-        summary: `${initialStatus === 'published' ? 'Published' : 'Uploaded draft'} ${collection === 'archive' ? `archive photo (${editionLabel})` : '2026 gallery item'}: "${title}" (consent=${consentVerified}).`,
+        summary: `${initialStatus === 'published' ? 'Published' : 'Uploaded draft'} ${collection === 'archive' ? `archive photo (${editionLabel})` : '2026 gallery item'}: "${title}"${studentName ? ` (Winner: ${studentName})` : ''} (consent=${consentVerified}).`,
       });
 
       res.status(201).json(record);
@@ -1870,6 +1882,7 @@ export function buildApiRouter(): Router {
       const prev = {
         status: target.status,
         consentVerified: target.consentVerified,
+        featuredInSlideshow: target.featuredInSlideshow,
       };
 
       let updated = target;
@@ -1878,6 +1891,18 @@ export function buildApiRouter(): Router {
         if (!item) return;
         item.consentVerified = nextConsent;
         item.status = effectiveStatus;
+        if (typeof req.body?.featuredInSlideshow === 'boolean') {
+          item.featuredInSlideshow = req.body.featuredInSlideshow;
+        }
+        if (req.body?.studentName !== undefined) {
+          item.studentName = cleanString(req.body.studentName, 100) || null;
+        }
+        if (req.body?.achievementBadge !== undefined) {
+          item.achievementBadge = cleanString(req.body.achievementBadge, 80) || null;
+        }
+        if (req.body?.eventName !== undefined) {
+          item.eventName = cleanString(req.body.eventName, 120) || null;
+        }
         if (effectiveStatus === 'published' && !item.publishedAt) {
           item.publishedAt = new Date().toISOString();
         }
@@ -1890,11 +1915,12 @@ export function buildApiRouter(): Router {
         action: `MEDIA_${effectiveStatus.toUpperCase()}`,
         entityType: 'media',
         entityId: id,
-        summary: `Updated media item "${target.title}": status=${updated.status}, consentVerified=${updated.consentVerified}.`,
+        summary: `Updated media item "${target.title}": status=${updated.status}, consentVerified=${updated.consentVerified}, slideshow=${Boolean(updated.featuredInSlideshow)}.`,
         previousValue: prev,
         newValue: {
           status: updated.status,
           consentVerified: updated.consentVerified,
+          featuredInSlideshow: updated.featuredInSlideshow,
         },
       });
 

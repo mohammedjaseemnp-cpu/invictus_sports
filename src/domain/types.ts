@@ -203,6 +203,10 @@ export interface MediaStory {
   publishedAt: string | null;
   uploadedByRole?: StaffRole;
   uploadedAt?: string;
+  studentName?: string | null;
+  achievementBadge?: string | null;
+  eventName?: string | null;
+  featuredInSlideshow?: boolean;
 }
 
 export interface ArchiveEditionRecord {

@@ -988,6 +988,10 @@ export const supabaseClientFallback = {
       isDemo?: boolean;
       publishNow?: boolean;
       imageDataUrl?: string;
+      studentName?: string;
+      achievementBadge?: string;
+      eventName?: string;
+      featuredInSlideshow?: boolean;
     },
   ): Promise<MediaStory> {
     const db = await loadClientDatabase();
@@ -1010,6 +1014,13 @@ export const supabaseClientFallback = {
         payload.publishNow && payload.consentVerified ? now : null,
       isDemo: Boolean(payload.isDemo),
       imageUrl: payload.imageDataUrl ?? null,
+      studentName: payload.studentName?.trim() || null,
+      achievementBadge: payload.achievementBadge?.trim() || null,
+      eventName: payload.eventName?.trim() || null,
+      featuredInSlideshow:
+        typeof payload.featuredInSlideshow === 'boolean'
+          ? payload.featuredInSlideshow
+          : true,
     };
     db.mediaStories.unshift(story);
     await saveClientDatabase(db);
@@ -1022,6 +1033,10 @@ export const supabaseClientFallback = {
     payload: {
       status?: MediaStory['status'];
       consentVerified?: boolean;
+      featuredInSlideshow?: boolean;
+      studentName?: string | null;
+      achievementBadge?: string | null;
+      eventName?: string | null;
     },
   ): Promise<MediaStory> {
     const db = await loadClientDatabase();
@@ -1029,6 +1044,18 @@ export const supabaseClientFallback = {
     if (!story) throw new Error('Media story not found.');
     if (payload.consentVerified !== undefined) {
       story.consentVerified = payload.consentVerified;
+    }
+    if (payload.featuredInSlideshow !== undefined) {
+      story.featuredInSlideshow = payload.featuredInSlideshow;
+    }
+    if (payload.studentName !== undefined) {
+      story.studentName = payload.studentName;
+    }
+    if (payload.achievementBadge !== undefined) {
+      story.achievementBadge = payload.achievementBadge;
+    }
+    if (payload.eventName !== undefined) {
+      story.eventName = payload.eventName;
     }
     if (payload.status !== undefined) {
       story.status = payload.status;

@@ -46,17 +46,21 @@ export function StaffMediaArchiveDesk({
   } | null>(null);
 
   // Media upload form state
-  const [collection, setCollection] = useState<'current' | 'archive'>('archive');
-  const [editionYear, setEditionYear] = useState('2025');
-  const [editionLabel, setEditionLabel] = useState('Invictus 1.0 (2025)');
+  const [collection, setCollection] = useState<'current' | 'archive'>('current');
+  const [editionYear, setEditionYear] = useState('2026');
+  const [editionLabel, setEditionLabel] = useState('Invictus 2.0 (2026)');
   const [title, setTitle] = useState('');
   const [caption, setCaption] = useState('');
-  const [category, setCategory] = useState<MediaStory['category']>('Archive Highlight');
+  const [category, setCategory] = useState<MediaStory['category']>('Athletics');
   const [houseId, setHouseId] = useState<string>('');
+  const [studentName, setStudentName] = useState('');
+  const [achievementBadge, setAchievementBadge] = useState('Gold Medal · 1st Prize');
+  const [eventName, setEventName] = useState('');
+  const [featuredInSlideshow, setFeaturedInSlideshow] = useState(true);
   const [credit, setCredit] = useState('');
-  const [consentVerified, setConsentVerified] = useState(false);
+  const [consentVerified, setConsentVerified] = useState(true);
   const [isDemo, setIsDemo] = useState(false);
-  const [publishNow, setPublishNow] = useState(false);
+  const [publishNow, setPublishNow] = useState(isAdmin);
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const [fileInputKey, setFileInputKey] = useState(0);
@@ -168,20 +172,24 @@ export function StaffMediaArchiveDesk({
           isDemo,
           publishNow: isAdmin ? publishNow : false,
           imageDataUrl: imageDataUrl ?? undefined,
+          studentName: studentName.trim() || undefined,
+          achievementBadge: achievementBadge.trim() || undefined,
+          eventName: eventName.trim() || undefined,
+          featuredInSlideshow,
         });
         setTitle('');
         setCaption('');
         setHouseId('');
+        setStudentName('');
+        setEventName('');
         setCredit('');
-        setConsentVerified(false);
         setIsDemo(false);
-        setPublishNow(false);
         setImageDataUrl(null);
         setSelectedFileName(null);
         setFileInputKey((k) => k + 1);
       },
       isAdmin && publishNow
-        ? 'Photo uploaded and published to the public gallery.'
+        ? 'Photo uploaded and published to the Homepage Point Table Slideshow & Public Gallery.'
         : 'Photo uploaded as draft. An Administrator must verify consent and publish it before it appears publicly.',
     );
   };
@@ -240,14 +248,15 @@ export function StaffMediaArchiveDesk({
         <section className="lg:col-span-5 bg-white border border-stone-200 rounded-xl p-6 space-y-5">
           <div>
             <p className="text-xs font-mono uppercase text-stone-500">
-              Media & Historical Photos · P16 / P13 / Q02
+              Homepage Points Slideshow & Gallery · P16 / P13 / Q02
             </p>
             <h2 className="font-display text-2xl font-bold text-[#141413] mt-0.5">
-              Upload Event or Previous-Year Photo
+              Upload Student Prize or Achievement Photo
             </h2>
             <p className="text-xs text-stone-600 mt-1">
-              Upload verified JPEG, PNG, or WebP photos (max 5 MB) for the 2026
-              Invictus 2.0 gallery or the Previous Year Sports Archive.
+              Upload student prize-winner photos, podium moments, or house
+              achievements (JPEG, PNG, WebP · max 5 MB) to display in the
+              Homepage Point Table Slideshow Card and public gallery.
             </p>
           </div>
 
@@ -458,6 +467,89 @@ export function StaffMediaArchiveDesk({
               </div>
             </div>
 
+            {/* Student Prize & Achievement Metadata for Homepage Slideshow */}
+            <div className="p-3.5 rounded-lg bg-[#F8F7F4] border border-stone-200 space-y-3">
+              <p className="text-xs font-bold text-[#141413]">
+                Student Prize & Homepage Slideshow Details
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="media-student-name"
+                    className="block text-xs font-semibold text-stone-700 mb-1"
+                  >
+                    Student / Winner Name
+                  </label>
+                  <input
+                    id="media-student-name"
+                    type="text"
+                    maxLength={100}
+                    value={studentName}
+                    onChange={(e) => setStudentName(e.target.value)}
+                    placeholder="e.g. MuhammedSinan or Patriot Relay XI"
+                    className="w-full px-3 py-2 text-xs bg-white border border-stone-300 rounded-md"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="media-achievement-badge"
+                    className="block text-xs font-semibold text-stone-700 mb-1"
+                  >
+                    Prize / Achievement Badge
+                  </label>
+                  <select
+                    id="media-achievement-badge"
+                    value={achievementBadge}
+                    onChange={(e) => setAchievementBadge(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-white border border-stone-300 rounded-md"
+                  >
+                    <option value="Gold Medal · 1st Prize">
+                      Gold Medal · 1st Prize
+                    </option>
+                    <option value="Silver Medal · 2nd Prize">
+                      Silver Medal · 2nd Prize
+                    </option>
+                    <option value="Bronze Medal · 3rd Prize">
+                      Bronze Medal · 3rd Prize
+                    </option>
+                    <option value="Championship Trophy Winner">
+                      Championship Trophy Winner
+                    </option>
+                    <option value="Special Achievement Spotlight">
+                      Special Achievement Spotlight
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="media-event-name"
+                  className="block text-xs font-semibold text-stone-700 mb-1"
+                >
+                  Discipline / Event Name (Optional)
+                </label>
+                <select
+                  id="media-event-name"
+                  value={eventName}
+                  onChange={(e) => setEventName(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-white border border-stone-300 rounded-md"
+                >
+                  <option value="">General Championship / Ceremony</option>
+                  {workspace.events.map((ev) => (
+                    <option
+                      key={ev.event_id}
+                      value={`${ev.displayName ?? ev.event_name} (${ev.gender_group})`}
+                    >
+                      {ev.displayName ?? ev.event_name} ({ev.gender_group})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
             <div>
               <label
                 htmlFor="media-credit"
@@ -478,6 +570,18 @@ export function StaffMediaArchiveDesk({
 
             {/* Governance checkboxes */}
             <div className="p-3.5 rounded-lg bg-[#F8F7F4] border border-stone-200 space-y-2.5 text-xs">
+              <label className="flex items-center gap-2.5 text-[#141413] font-bold cursor-pointer">
+                <input
+                  id="media-slideshow-checkbox"
+                  type="checkbox"
+                  checked={featuredInSlideshow}
+                  onChange={(e) => setFeaturedInSlideshow(e.target.checked)}
+                />
+                <span>
+                  Show in Homepage Point Table & Achievement Slideshow Card
+                </span>
+              </label>
+
               <label className="flex items-start gap-2.5 text-stone-800 cursor-pointer">
                 <input
                   id="media-consent-checkbox"
@@ -518,7 +622,7 @@ export function StaffMediaArchiveDesk({
                     checked={publishNow}
                     onChange={(e) => setPublishNow(e.target.checked)}
                   />
-                  <span>Publish immediately to public gallery</span>
+                  <span>Publish immediately to Homepage Slideshow & public gallery</span>
                 </label>
               )}
             </div>
@@ -532,7 +636,7 @@ export function StaffMediaArchiveDesk({
               {busy
                 ? 'Uploading...'
                 : isAdmin && publishNow
-                  ? 'Upload & Publish Photo'
+                  ? 'Upload & Publish to Homepage Slideshow'
                   : 'Save to Editorial Draft Queue'}
             </button>
           </form>
@@ -605,6 +709,8 @@ export function StaffMediaArchiveDesk({
                         ? `ARCHIVE · ${item.editionLabel}`
                         : `2026 · ${item.editionLabel}`}{' '}
                       · {item.category} · {getHouseName(item.houseId)}
+                      {item.studentName ? ` · Winner: ${item.studentName}` : ''}
+                      {item.achievementBadge ? ` · ${item.achievementBadge}` : ''}
                       {item.isDemo ? ' · DEMO SAMPLE' : ''}
                     </p>
                     <h3 className="text-base font-bold text-[#141413]">
@@ -637,11 +743,50 @@ export function StaffMediaArchiveDesk({
                           ? 'Consent Verified'
                           : 'Consent Pending'}
                       </span>
+                      {' · '}
+                      <span
+                        className={
+                          item.featuredInSlideshow !== false
+                            ? 'text-[#1B2A4A] font-semibold'
+                            : 'text-stone-500'
+                        }
+                      >
+                        {item.featuredInSlideshow !== false
+                          ? 'In Homepage Slideshow'
+                          : 'Gallery Only'}
+                      </span>
                       {item.credit ? ` · Credit: ${item.credit}` : ''}
                     </p>
 
                     {isAdmin ? (
                       <div className="flex flex-wrap items-center gap-2 pt-2">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            void runAction(
+                              async () => {
+                                await apiClient.updateMediaStory(token, item.id, {
+                                  featuredInSlideshow:
+                                    item.featuredInSlideshow === false,
+                                });
+                              },
+                              item.featuredInSlideshow === false
+                                ? `Added "${item.title}" to the Homepage Point Table Slideshow.`
+                                : `Removed "${item.title}" from the Homepage Slideshow.`,
+                            )
+                          }
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer ${
+                            item.featuredInSlideshow !== false
+                              ? 'bg-[#1B2A4A] text-white border-[#1B2A4A]'
+                              : 'border-stone-300 text-stone-700 hover:bg-stone-100'
+                          }`}
+                        >
+                          {item.featuredInSlideshow !== false
+                            ? 'In Homepage Slideshow'
+                            : 'Add to Slideshow'}
+                        </button>
+
                         <button
                           type="button"
                           disabled={busy}

@@ -2,8 +2,6 @@ import { useState } from 'react';
 import {
   Award,
   Calendar,
-  Palette,
-  RotateCcw,
   Shield,
   Swords,
   Trophy,
@@ -22,9 +20,7 @@ import { HouseCrest } from './HouseCrest';
 interface HouseIdentityModalProps {
   houseId: HouseId | null;
   data: PublicBootstrapPayload;
-  activeThemeHouseId: HouseId | null;
   onSelectHouse: (houseId: HouseId) => void;
-  onResetTheme: () => void;
   onSelectEvent: (event: SportEvent) => void;
   onClose: () => void;
 }
@@ -34,9 +30,7 @@ type ModalTab = 'overview' | 'participants' | 'events' | 'fixtures';
 export function HouseIdentityModal({
   houseId,
   data,
-  activeThemeHouseId,
   onSelectHouse,
-  onResetTheme,
   onSelectEvent,
   onClose,
 }: HouseIdentityModalProps) {
@@ -56,7 +50,6 @@ export function HouseIdentityModal({
   });
 
   const { house, theme } = profile;
-  const isThemeActive = activeThemeHouseId === house.id;
 
   return (
     <div
@@ -121,30 +114,6 @@ export function HouseIdentityModal({
             </div>
 
             <div className="flex items-center gap-2">
-              {isThemeActive ? (
-                <button
-                  type="button"
-                  onClick={onResetTheme}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border border-stone-300 bg-white text-[#141413] hover:bg-stone-100 cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  Default Theme
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onSelectHouse(house.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md cursor-pointer"
-                  style={{
-                    backgroundColor: theme.primaryHex,
-                    color: theme.accentTextHex,
-                  }}
-                >
-                  <Palette className="w-3.5 h-3.5" />
-                  Apply {house.name} Theme
-                </button>
-              )}
-
               <button
                 type="button"
                 onClick={onClose}
@@ -160,7 +129,7 @@ export function HouseIdentityModal({
           <div className="mt-5 pt-4 border-t border-stone-200/80 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold text-stone-600 mr-1">
-                Switch House & Website Theme:
+                Switch House Profile:
               </span>
               {data.houses.map((h) => {
                 const selected = h.id === house.id;
@@ -193,16 +162,6 @@ export function HouseIdentityModal({
                 );
               })}
             </div>
-
-            {isThemeActive && (
-              <span className="text-xs font-mono text-stone-700 flex items-center gap-1.5">
-                <span
-                  className="inline-block w-2 h-2 rounded-full"
-                  style={{ backgroundColor: theme.primaryHex }}
-                />
-                {house.name} Website Theme Active
-              </span>
-            )}
           </div>
         </div>
 
