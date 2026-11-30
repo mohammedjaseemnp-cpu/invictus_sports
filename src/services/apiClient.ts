@@ -24,6 +24,7 @@ import {
   isGoogleMapsQuotaExceeded,
   type VenueMapLocation,
 } from '../domain/venueMapUtils';
+import { supabaseClientFallback } from './supabaseClientFallback';
 
 export interface AuthConfigStatus {
   initialized: boolean;
@@ -51,6 +52,35 @@ export interface StaffWorkspacePayload {
   roleConfig: AuthConfigStatus;
 }
 
+class ApiStatusError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function shouldFallbackToSupabase(err: unknown): boolean {
+  if (err instanceof ApiStatusError) {
+    return err.status === 404 || err.status === 405 || err.status >= 502;
+  }
+  return err instanceof TypeError;
+}
+
+async function withFallback<T>(
+  primary: () => Promise<T>,
+  fallback: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await primary();
+  } catch (err) {
+    if (shouldFallbackToSupabase(err)) {
+      return await fallback();
+    }
+    throw err;
+  }
+}
+
 async function apiRequest<T>(
   path: string,
   options: {
@@ -75,6 +105,12 @@ async function apiRequest<T>(
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
   });
 
+  const contentType = res.headers.get('content-type') || '';
+  if (res.ok && contentType.includes('text/html')) {
+    // Static SPA host returned index.html instead of JSON for /api/*
+    throw new ApiStatusError('Static host returned HTML for API route', 404);
+  }
+
   const data = await res.json().catch(() => ({}));
   if (isGoogleMapsQuotaExceeded(res.status, data) && typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
@@ -84,27 +120,50 @@ async function apiRequest<T>(
       typeof data?.error === 'string'
         ? data.error
         : `Request failed with status ${res.status}`;
-    throw new Error(errMsg);
+    throw new ApiStatusError(errMsg, res.status);
   }
   return data as T;
 }
 
 export const apiClient = {
   fetchPublicBootstrap(): Promise<PublicBootstrapPayload> {
-    return apiRequest<PublicBootstrapPayload>('/api/public/bootstrap');
+    return withFallback(
+      () => apiRequest<PublicBootstrapPayload>('/api/public/bootstrap'),
+      () => supabaseClientFallback.fetchPublicBootstrap(),
+    );
   },
 
   fetchMapsClientConfig(): Promise<{ configured: boolean; apiKey: string }> {
-    return apiRequest<{ configured: boolean; apiKey: string }>(
-      '/api/venues/map-client-config',
+    return withFallback(
+      () =>
+        apiRequest<{ configured: boolean; apiKey: string }>(
+          '/api/venues/map-client-config',
+        ),
+      async () => ({ configured: false, apiKey: '' }),
     );
   },
 
   fetchVenueMapLocation(
     venueId: string,
   ): Promise<{ mapLocation: VenueMapLocation }> {
-    return apiRequest<{ mapLocation: VenueMapLocation }>(
-      `/api/venues/${encodeURIComponent(venueId)}/map-location`,
+    return withFallback(
+      () =>
+        apiRequest<{ mapLocation: VenueMapLocation }>(
+          `/api/venues/${encodeURIComponent(venueId)}/map-location`,
+        ),
+      async () => ({
+        mapLocation: {
+          venueId,
+          placeId: 'fallback-kalpetta-stadium',
+          displayName: 'M. K. Jinachandran Memorial District Stadium',
+          formattedAddress:
+            'Ring Road, Munderi–Maravayal area, Kalpetta, Wayanad, Kerala 673121, India',
+          location: { lat: 11.6184, lng: 76.0844 },
+          googleMapsUri: 'https://maps.google.com/?q=11.6184,76.0844',
+          directionsUri: 'https://maps.google.com/?q=11.6184,76.0844',
+          fetchedAt: new Date().toISOString(),
+        },
+      }),
     );
   },
 
@@ -113,14 +172,21 @@ export const apiClient = {
     houseId: HouseId | null;
     message: string;
   }): Promise<{ message: string; id: string; status: string }> {
-    return apiRequest('/api/community', {
-      method: 'POST',
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest('/api/community', {
+          method: 'POST',
+          body: payload,
+        }),
+      () => supabaseClientFallback.submitCommunityMessage(payload),
+    );
   },
 
   fetchAuthStatus(): Promise<AuthConfigStatus> {
-    return apiRequest<AuthConfigStatus>('/api/auth/status');
+    return withFallback(
+      () => apiRequest<AuthConfigStatus>('/api/auth/status'),
+      () => supabaseClientFallback.fetchAuthStatus(),
+    );
   },
 
   setupRolePasscodes(payload: {
@@ -128,10 +194,14 @@ export const apiClient = {
     organiserPasscode: string;
     judgePasscode: string;
   }): Promise<{ ok: boolean } & AuthConfigStatus> {
-    return apiRequest('/api/auth/setup', {
-      method: 'POST',
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest('/api/auth/setup', {
+          method: 'POST',
+          body: payload,
+        }),
+      () => supabaseClientFallback.setupRolePasscodes(payload),
+    );
   },
 
   login(payload: {
@@ -139,14 +209,21 @@ export const apiClient = {
     passcode: string;
     displayName: string;
   }): Promise<{ token: string; user: AuthSessionUser }> {
-    return apiRequest('/api/auth/login', {
-      method: 'POST',
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest('/api/auth/login', {
+          method: 'POST',
+          body: payload,
+        }),
+      () => supabaseClientFallback.login(payload),
+    );
   },
 
   fetchStaffWorkspace(token: string): Promise<StaffWorkspacePayload> {
-    return apiRequest<StaffWorkspacePayload>('/api/staff/workspace', { token });
+    return withFallback(
+      () => apiRequest<StaffWorkspacePayload>('/api/staff/workspace', { token }),
+      () => supabaseClientFallback.fetchStaffWorkspace(token),
+    );
   },
 
   createResult(
@@ -165,11 +242,15 @@ export const apiClient = {
       submit?: boolean;
     },
   ): Promise<EventResult> {
-    return apiRequest('/api/results', {
-      method: 'POST',
-      token,
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest('/api/results', {
+          method: 'POST',
+          token,
+          body: payload,
+        }),
+      () => supabaseClientFallback.createResult(token, payload),
+    );
   },
 
   transitionResultWorkflow(
@@ -180,11 +261,16 @@ export const apiClient = {
       reason?: string;
     },
   ): Promise<EventResult> {
-    return apiRequest(`/api/results/${encodeURIComponent(resultId)}/workflow`, {
-      method: 'PATCH',
-      token,
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest(`/api/results/${encodeURIComponent(resultId)}/workflow`, {
+          method: 'PATCH',
+          token,
+          body: payload,
+        }),
+      () =>
+        supabaseClientFallback.transitionResultWorkflow(token, resultId, payload),
+    );
   },
 
   correctResult(
@@ -198,11 +284,15 @@ export const apiClient = {
       reason: string;
     },
   ): Promise<EventResult> {
-    return apiRequest(`/api/results/${encodeURIComponent(resultId)}/correct`, {
-      method: 'POST',
-      token,
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest(`/api/results/${encodeURIComponent(resultId)}/correct`, {
+          method: 'POST',
+          token,
+          body: payload,
+        }),
+      () => supabaseClientFallback.correctResult(token, resultId, payload),
+    );
   },
 
   updateFixture(
@@ -218,21 +308,29 @@ export const apiClient = {
       approved?: boolean;
     },
   ): Promise<BracketFixture> {
-    return apiRequest(`/api/fixtures/${encodeURIComponent(matchId)}`, {
-      method: 'PATCH',
-      token,
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest(`/api/fixtures/${encodeURIComponent(matchId)}`, {
+          method: 'PATCH',
+          token,
+          body: payload,
+        }),
+      () => supabaseClientFallback.updateFixture(token, matchId, payload),
+    );
   },
 
   publishTournamentPlacements(
     token: string,
     sport: 'football' | 'cricket',
   ): Promise<{ ok: boolean }> {
-    return apiRequest(`/api/fixtures/${sport}/publish-placements`, {
-      method: 'POST',
-      token,
-    });
+    return withFallback(
+      () =>
+        apiRequest(`/api/fixtures/${sport}/publish-placements`, {
+          method: 'POST',
+          token,
+        }),
+      () => supabaseClientFallback.publishTournamentPlacements(token, sport),
+    );
   },
 
   updateEventSchedule(
@@ -245,11 +343,15 @@ export const apiClient = {
       date?: string;
     },
   ): Promise<SportEvent> {
-    return apiRequest(`/api/events/${encodeURIComponent(eventId)}`, {
-      method: 'PATCH',
-      token,
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest(`/api/events/${encodeURIComponent(eventId)}`, {
+          method: 'PATCH',
+          token,
+          body: payload,
+        }),
+      () => supabaseClientFallback.updateEventSchedule(token, eventId, payload),
+    );
   },
 
   updateScheduleDay(
@@ -263,11 +365,15 @@ export const apiClient = {
       applyVenueToDayEvents?: boolean;
     },
   ): Promise<ScheduleDay> {
-    return apiRequest(`/api/schedule-days/${encodeURIComponent(dayId)}`, {
-      method: 'PATCH',
-      token,
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest(`/api/schedule-days/${encodeURIComponent(dayId)}`, {
+          method: 'PATCH',
+          token,
+          body: payload,
+        }),
+      () => supabaseClientFallback.updateScheduleDay(token, dayId, payload),
+    );
   },
 
   createVenue(
@@ -283,11 +389,15 @@ export const apiClient = {
       assignToDayId?: string;
     },
   ): Promise<Venue> {
-    return apiRequest('/api/venues', {
-      method: 'POST',
-      token,
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest('/api/venues', {
+          method: 'POST',
+          token,
+          body: payload,
+        }),
+      () => supabaseClientFallback.createVenue(token, payload),
+    );
   },
 
   createEntry(
@@ -301,11 +411,15 @@ export const apiClient = {
       isDemo?: boolean;
     },
   ): Promise<AthleteEntry> {
-    return apiRequest('/api/entries', {
-      method: 'POST',
-      token,
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest('/api/entries', {
+          method: 'POST',
+          token,
+          body: payload,
+        }),
+      () => supabaseClientFallback.createEntry(token, payload),
+    );
   },
 
   updateEntry(
@@ -317,18 +431,26 @@ export const apiClient = {
       approved?: boolean;
     },
   ): Promise<AthleteEntry> {
-    return apiRequest(`/api/entries/${encodeURIComponent(entryId)}`, {
-      method: 'PATCH',
-      token,
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest(`/api/entries/${encodeURIComponent(entryId)}`, {
+          method: 'PATCH',
+          token,
+          body: payload,
+        }),
+      () => supabaseClientFallback.updateEntry(token, entryId, payload),
+    );
   },
 
   deleteEntry(token: string, entryId: string): Promise<{ ok: boolean }> {
-    return apiRequest(`/api/entries/${encodeURIComponent(entryId)}`, {
-      method: 'DELETE',
-      token,
-    });
+    return withFallback(
+      () =>
+        apiRequest(`/api/entries/${encodeURIComponent(entryId)}`, {
+          method: 'DELETE',
+          token,
+        }),
+      () => supabaseClientFallback.deleteEntry(token, entryId),
+    );
   },
 
   fetchStudentRankings(): Promise<{
@@ -355,7 +477,10 @@ export const apiClient = {
       updated_at: string;
     }>;
   }> {
-    return apiRequest('/api/students/rankings');
+    return withFallback(
+      () => apiRequest('/api/students/rankings'),
+      () => supabaseClientFallback.fetchStudentRankings(),
+    );
   },
 
   fetchSupabaseStatus(token: string): Promise<{
@@ -380,7 +505,10 @@ export const apiClient = {
     }>;
     setupSql: string;
   }> {
-    return apiRequest('/api/supabase/status', { token });
+    return withFallback(
+      () => apiRequest('/api/supabase/status', { token }),
+      () => supabaseClientFallback.fetchSupabaseStatus(),
+    );
   },
 
   syncSupabaseNow(token: string): Promise<{
@@ -417,10 +545,14 @@ export const apiClient = {
       setupSql: string;
     };
   }> {
-    return apiRequest('/api/supabase/sync', {
-      method: 'POST',
-      token,
-    });
+    return withFallback(
+      () =>
+        apiRequest('/api/supabase/sync', {
+          method: 'POST',
+          token,
+        }),
+      () => supabaseClientFallback.syncSupabaseNow(),
+    );
   },
 
   createAnnouncement(
@@ -432,11 +564,15 @@ export const apiClient = {
       publishNow?: boolean;
     },
   ): Promise<Announcement> {
-    return apiRequest('/api/announcements', {
-      method: 'POST',
-      token,
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest('/api/announcements', {
+          method: 'POST',
+          token,
+          body: payload,
+        }),
+      () => supabaseClientFallback.createAnnouncement(token, payload),
+    );
   },
 
   updateAnnouncementStatus(
@@ -444,11 +580,15 @@ export const apiClient = {
     id: string,
     status: Announcement['status'],
   ): Promise<Announcement> {
-    return apiRequest(`/api/announcements/${encodeURIComponent(id)}/status`, {
-      method: 'PATCH',
-      token,
-      body: { status },
-    });
+    return withFallback(
+      () =>
+        apiRequest(`/api/announcements/${encodeURIComponent(id)}/status`, {
+          method: 'PATCH',
+          token,
+          body: { status },
+        }),
+      () => supabaseClientFallback.updateAnnouncementStatus(token, id, status),
+    );
   },
 
   moderateCommunityMessage(
@@ -456,11 +596,16 @@ export const apiClient = {
     id: string,
     decision: 'approved' | 'rejected',
   ): Promise<CommunityMessage> {
-    return apiRequest(`/api/community/${encodeURIComponent(id)}/moderate`, {
-      method: 'PATCH',
-      token,
-      body: { decision },
-    });
+    return withFallback(
+      () =>
+        apiRequest(`/api/community/${encodeURIComponent(id)}/moderate`, {
+          method: 'PATCH',
+          token,
+          body: { decision },
+        }),
+      () =>
+        supabaseClientFallback.moderateCommunityMessage(token, id, decision),
+    );
   },
 
   createMediaStory(
@@ -480,11 +625,15 @@ export const apiClient = {
       imageDataUrl?: string;
     },
   ): Promise<MediaStory> {
-    return apiRequest('/api/media', {
-      method: 'POST',
-      token,
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest('/api/media', {
+          method: 'POST',
+          token,
+          body: payload,
+        }),
+      () => supabaseClientFallback.createMediaStory(token, payload),
+    );
   },
 
   updateMediaStory(
@@ -495,18 +644,26 @@ export const apiClient = {
       consentVerified?: boolean;
     },
   ): Promise<MediaStory> {
-    return apiRequest(`/api/media/${encodeURIComponent(id)}`, {
-      method: 'PATCH',
-      token,
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest(`/api/media/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          token,
+          body: payload,
+        }),
+      () => supabaseClientFallback.updateMediaStory(token, id, payload),
+    );
   },
 
   deleteMediaStory(token: string, id: string): Promise<{ ok: boolean }> {
-    return apiRequest(`/api/media/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      token,
-    });
+    return withFallback(
+      () =>
+        apiRequest(`/api/media/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          token,
+        }),
+      () => supabaseClientFallback.deleteMediaStory(token, id),
+    );
   },
 
   createArchiveEdition(
@@ -522,11 +679,15 @@ export const apiClient = {
       publishNow?: boolean;
     },
   ): Promise<ArchiveEditionRecord> {
-    return apiRequest('/api/archive-editions', {
-      method: 'POST',
-      token,
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest('/api/archive-editions', {
+          method: 'POST',
+          token,
+          body: payload,
+        }),
+      () => supabaseClientFallback.createArchiveEdition(token, payload),
+    );
   },
 
   updateArchiveEditionStatus(
@@ -534,18 +695,26 @@ export const apiClient = {
     id: string,
     status: 'draft' | 'published',
   ): Promise<ArchiveEditionRecord> {
-    return apiRequest(`/api/archive-editions/${encodeURIComponent(id)}/status`, {
-      method: 'PATCH',
-      token,
-      body: { status },
-    });
+    return withFallback(
+      () =>
+        apiRequest(`/api/archive-editions/${encodeURIComponent(id)}/status`, {
+          method: 'PATCH',
+          token,
+          body: { status },
+        }),
+      () => supabaseClientFallback.updateArchiveEditionStatus(token, id, status),
+    );
   },
 
   deleteArchiveEdition(token: string, id: string): Promise<{ ok: boolean }> {
-    return apiRequest(`/api/archive-editions/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      token,
-    });
+    return withFallback(
+      () =>
+        apiRequest(`/api/archive-editions/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          token,
+        }),
+      () => supabaseClientFallback.deleteArchiveEdition(token, id),
+    );
   },
 
   updateSettings(
@@ -557,17 +726,25 @@ export const apiClient = {
       >
     >,
   ): Promise<EditionSettings> {
-    return apiRequest('/api/settings', {
-      method: 'PATCH',
-      token,
-      body: payload,
-    });
+    return withFallback(
+      () =>
+        apiRequest('/api/settings', {
+          method: 'PATCH',
+          token,
+          body: payload,
+        }),
+      () => supabaseClientFallback.updateSettings(token, payload),
+    );
   },
 
   resetSeed(token: string): Promise<{ ok: boolean }> {
-    return apiRequest('/api/admin/reset-seed', {
-      method: 'POST',
-      token,
-    });
+    return withFallback(
+      () =>
+        apiRequest('/api/admin/reset-seed', {
+          method: 'POST',
+          token,
+        }),
+      () => supabaseClientFallback.resetSeed(token),
+    );
   },
 };
